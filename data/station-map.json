@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "note": "기차역 -> 지하철역 대응표(공공데이터에 대응 데이터셋이 없어 직접 작성). 키 = 기차역 이름(앱의 S.dep/S.arr). 여기 없는 역은 앱에서 '지하철 정보 준비 중'으로 보인다.",
+    "fields": {
+      "subway": "시각표·실시간 소스에서 쓰는 지하철역 이름 (기차역 이름과 다를 수 있음)",
+      "source": "seoul=/api/subway 실시간(서울시 구간만) | daejeon=data/subway_daejeon.json 시각표 | null=소스 없음",
+      "lines": "그 소스에서 실제로 확인된 노선(참고용)",
+      "walk": "기차 하차 후 지하철 승강장까지 역 안 도보 분",
+      "walkSrc": "demo=화면 확인용 임시값(실측 아님) — 화면에 '임시값' 배지로 표시됨",
+      "note": "주의사항"
+    },
+    "walkPolicy": "모든 walk 값은 실측이 아니다. 실측·공식 자료가 생기면 해당 역만 walkSrc를 'ref' 등으로 바꾼다."
+  },
+  "stations": {
+    "서울":   { "subway": "서울",         "source": "seoul",   "lines": ["1호선", "4호선", "경의중앙선", "공항철도"], "walk": 8,  "walkSrc": "demo" },
+    "용산":   { "subway": "용산",         "source": "seoul",   "lines": ["1호선", "경의중앙선"],                     "walk": 8,  "walkSrc": "demo" },
+    "영등포": { "subway": "영등포",       "source": "seoul",   "lines": ["1호선"],                                   "walk": 8,  "walkSrc": "demo" },
+    "청량리": { "subway": "청량리",       "source": "seoul",   "lines": ["1호선", "경의중앙선", "경춘선", "수인분당선"], "walk": 8,  "walkSrc": "demo" },
+    "수서":   { "subway": "수서",         "source": "seoul",   "lines": ["3호선", "GTX-A", "수인분당선"],            "walk": 8,  "walkSrc": "demo" },
+    "광명":   { "subway": null,           "source": null,      "walk": 8,  "walkSrc": "demo", "note": "서울 실시간 API에 광명역 데이터가 없음(INFO-200)" },
+    "대전":   { "subway": "대전",         "source": "daejeon", "lines": ["1호선"], "walk": 9,  "walkSrc": "demo" },
+    "서대전": { "subway": "서대전네거리", "source": "daejeon", "lines": ["1호선"], "walk": 15, "walkSrc": "demo", "note": "이름만 비슷한 별도 역. 서대전역(기차)에서 서대전네거리역(지하철)까지 도보 10~15분이라 여유 쪽(15분)으로 임시 설정" },
+    "동대구": { "subway": null,           "source": null,      "walk": 7,  "walkSrc": "demo", "note": "시각표·실시간 소스를 못 찾음(공백). KRIC 또는 수기 정리 필요" },
+    "부산":   { "subway": null,           "source": null,      "walk": 6,  "walkSrc": "demo", "note": "시각표 API 키 문제로 보류(scode 113 추정). 키 복구 후 어댑터 추가" }
+  }
+}

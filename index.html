@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기차 탑승 도우미</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* VOICE: 짧고 친절한 안내 문구, 버튼은 누르면 무엇이 되는지 말한다
+   IDEA: 정돈된 개인용 여행 데이터 대시보드 — 흰 캔버스, 1px 테두리, 숫자가 주인공
+   PICTURE: 결과의 햇빛 띠와 큰 숫자(내 창 직사광선 분), 호차 띠 위의 내 위치
+   COLOUR and TYPE: 흰 바탕·회색 테두리·검정 CTA, 파랑은 선택 상태에만, 노랑은 햇빛에만 / Inter + Geist Mono(시각·좌석)
+   LAYOUT: 한 화면에 한 가지 일. 상단 단계 표시, 하단 고정 버튼, 화면 전환은 옆으로 넘김 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0a0a);--surface:light-dark(#f5f5f5,#161616);--border:light-dark(#e5e5e5,#2a2a2a);--border2:light-dark(#d4d4d4,#3a3a3a);
+--ink:light-dark(#171717,#ededed);--mute:light-dark(#6b6b6b,#a1a1a1);--faint:light-dark(#a3a3a3,#6b6b6b);
+--blue:light-dark(#2563eb,#60a5fa);--bluesoft:light-dark(#eff4ff,#14213d);--cta:light-dark(#0a0a0a,#fafafa);--ctaink:light-dark(#ffffff,#0a0a0a);
+--ok:light-dark(#15803d,#4ade80);--oksoft:light-dark(#ecfdf3,#0f2a1a);--warn:light-dark(#c2410c,#fb923c);--warnsoft:light-dark(#fff4ed,#2e1a0e);
+--sun:#eab308;--sunsoft:light-dark(#fdf3c4,#3d3310);--shade:light-dark(#ececec,#262626);--night:light-dark(#404040,#000000);
+--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);padding:10px 20px 12px}
+.bar1{display:flex;align-items:center;gap:8px;height:40px}
+.back{width:40px;height:40px;margin-left:-10px;border:0;background:none;color:var(--ink);border-radius:8px;display:grid;place-items:center}
+.back[hidden]{visibility:hidden;display:grid}
+.brand{font-weight:700;font-size:15px;letter-spacing:-0.2px}
+.steptxt{margin-left:auto;font:500 12px var(--mono);color:var(--mute)}
+.progress{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.progress i{height:3px;border-radius:99px;background:var(--border)}
+.progress i.on{background:var(--ink)}
+.screens{position:relative;flex:1;overflow:hidden}
+.screen{padding:24px 20px 120px;display:none}
+.screen.on{display:block}
+@media (prefers-reduced-motion:no-preference){.screen.on{animation:in .28s ease-out}.screen.on.rev{animation-name:inrev}}
+@keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes inrev{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.kicker{font:500 12px var(--mono);color:var(--mute);margin:0 0 6px;letter-spacing:.02em}
+h1{margin:0;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-0.6px;text-wrap:balance}
+.lede{margin:8px 0 0;color:var(--mute);font-size:15px}
+h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-0.2px}
+.form{margin-top:24px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.field{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:var(--bg);color:var(--ink);text-align:start;min-height:64px}
+.field+.field,.field+.fieldrow,.fieldrow+.field{border-top:1px solid var(--border)}
+.field small{display:block;font-size:12px;color:var(--mute)}.field b{font-size:18px;font-weight:600}
+.field .chev{margin-left:auto;color:var(--faint)}
+.fieldrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch}
+.fieldrow .field{border:0}
+.swap{width:44px;align-self:center;height:44px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font-size:18px}
+.help{font-size:13px;color:var(--mute);margin:10px 2px 0}
+.sec{margin-top:28px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.link{border:0;background:none;color:var(--mute);font-size:13px;padding:8px;margin:-8px;text-decoration:underline;text-underline-offset:3px}
+.recent{display:grid;gap:8px}
+.ritem{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--ink);text-align:start;width:100%}
+.ritem b{font-weight:600}.ritem small{display:block;color:var(--mute);font-size:13px}
+.ritem .mono{font:500 14px var(--mono);margin-left:auto;color:var(--mute)}
+.empty{border:1px dashed var(--border2);border-radius:12px;padding:16px;color:var(--mute);font-size:14px}
+.empty b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+.toggle{display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:10px;margin:20px 0 12px;overflow-x:auto}
+.toggle button{flex:1;border:0;background:none;color:var(--mute);border-radius:7px;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap}
+.toggle button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--border)}
+.trains{display:grid;gap:8px}
+.train{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--ink);text-align:start;width:100%}
+.train .t{font:600 20px var(--mono);letter-spacing:-0.5px}
+.train .ln{height:1px;background:var(--border2);position:relative}
+.train .ln::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;border-left:6px solid var(--border2)}
+.train .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:var(--mute)}
+.train[aria-pressed=true]{border-color:var(--blue);background:var(--bluesoft);box-shadow:0 0 0 1px var(--blue)}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:500;padding:1px 8px;border-radius:6px;border:1px solid var(--border);color:var(--ink);background:var(--bg);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:99px;background:currentColor}
+.b-ok{color:var(--ok);background:var(--oksoft)}.b-ref{color:var(--blue);background:var(--bluesoft)}.b-est{color:var(--warn);background:var(--warnsoft)}.b-todo{color:var(--mute);background:var(--surface)}
+.demo{display:inline-flex;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px dashed var(--warn);color:var(--warn);white-space:nowrap}
+.summary{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;margin-top:16px;font-size:14px}
+.summary .mono{font:500 14px var(--mono)}
+.summary .sp{margin-left:auto}
+.label{font-size:13px;color:var(--mute);margin:20px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;padding:1px}
+.chips.cols{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.chip{min-height:44px;padding:0 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--ink);font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--bluesoft);font-weight:600;box-shadow:0 0 0 1px var(--blue)}
+.cmpbars{display:grid;gap:8px;border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.cb{display:grid;grid-template-columns:7.5em 1fr 3.5em;align-items:center;gap:10px;font-size:13px}
+.cb .track{height:8px;border-radius:99px;background:var(--shade);overflow:hidden}
+.cb .track i{display:block;height:100%;background:var(--sun);border-radius:99px}
+.cb .v{font:500 13px var(--mono);text-align:end}
+.cb.me{font-weight:600}
+.seatwrap{border:1px solid var(--border);border-radius:12px;padding:16px 8px;margin-top:8px;position:relative}
+.dir{display:flex;align-items:center;justify-content:center;gap:8px;font:500 12px var(--mono);color:var(--blue);margin-bottom:10px}
+.dir svg{display:block}
+.map{display:grid;justify-content:center;gap:6px}
+.mr{display:grid;grid-template-columns:20px 44px 44px 30px 44px 44px;gap:6px;align-items:center}
+.mr span{font:500 11px var(--mono);color:var(--faint);text-align:center}
+.mr .win{color:var(--mute)}
+.st{height:40px;border-radius:8px 8px 5px 5px;border:1px solid var(--border2);background:var(--bg);color:var(--faint);font:500 11px var(--mono)}
+.st[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.sides{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 10px;margin-bottom:6px}
+.coach{position:absolute;left:12px;right:12px;top:44px;z-index:3;background:var(--cta);color:var(--ctaink);border-radius:12px;padding:14px 16px;font-size:14px}
+.coach::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--cta)}
+.coach button{margin-top:10px;border:0;background:var(--ctaink);color:var(--cta);border-radius:8px;min-height:36px;padding:0 14px;font-weight:600}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:1px solid var(--border);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.foot .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.foot .sel{font-size:13px;color:var(--mute);line-height:1.35}.foot .sel b{display:block;color:var(--ink);font:600 15px var(--mono)}
+.cta{flex:1;border:0;border-radius:8px;background:var(--cta);color:var(--ctaink);min-height:50px;font-size:16px;font-weight:600}
+.cta:disabled{background:var(--shade);color:var(--faint);cursor:not-allowed}
+.foot .sel+.cta{flex:0 0 auto;padding:0 20px;margin-left:auto}
+.cta2{flex:0 0 auto;border:1px solid var(--border2);border-radius:8px;background:var(--bg);color:var(--ink);min-height:50px;padding:0 16px;font-size:15px;font-weight:500}
+.cta.done{background:var(--oksoft);color:var(--ok)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}h1[tabindex]:focus{outline:none}
+button{font:inherit;cursor:pointer}
+/* 결과 */
+.ticket{border:1px solid var(--border);border-radius:16px;padding:16px;display:grid;gap:12px}
+.ticket .row{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:12px}
+.ticket .row>div{display:grid}
+.ticket small{font-size:12px;color:var(--mute)}
+.ticket .tm{font:600 28px var(--mono);letter-spacing:-1px;line-height:1.1}
+.ticket .mid{text-align:center;font:500 12px var(--mono);color:var(--mute);padding-bottom:4px}
+.ticket .mid i{display:block;height:1px;background:var(--border2);margin:6px 0}
+.ticket .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px dashed var(--border2);padding-top:12px}
+.ticket .info b{display:block;font-size:14px;font-weight:600}
+.tabs[hidden]{display:none}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin:20px -20px 0;padding:0 20px;gap:4px;overflow-x:auto;position:sticky;top:73px;background:var(--bg);z-index:5}
+.tabs button{border:0;background:none;color:var(--mute);padding:12px 10px;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;min-height:46px}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.panel{padding-top:20px}
+.hero{display:grid;gap:2px}
+.hero .num{font:600 48px var(--mono);letter-spacing:-2px;line-height:1}
+.hero .num small{font:500 18px Inter,system-ui,sans-serif;letter-spacing:0;margin-left:4px;color:var(--mute)}
+.hero p{margin:6px 0 0;font-size:15px}
+.hero p b{background:var(--sunsoft);padding:0 3px;border-radius:3px;font-weight:600}
+.sunbar{position:relative;display:flex;height:36px;border-radius:8px;overflow:hidden;margin-top:20px;border:1px solid var(--border)}
+.sunbar i{display:block;height:100%}
+.k-direct{background:var(--sun)}.k-weak{background:var(--sunsoft)}.k-shade{background:var(--shade)}.k-night{background:var(--night)}
+.tickline{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+.ticks{position:relative;height:38px;font-size:12px;color:var(--mute)}
+.ticks span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.3}
+.ticks span:first-child{transform:none;text-align:start}.ticks span:last-child{transform:translateX(-100%);text-align:end}
+.ticks em{font:500 11px var(--mono);font-style:normal;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:2px}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid var(--border)}
+.callout{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--surface);font-size:14px}
+.callout b{font-weight:600}
+.rows{display:grid;margin-top:16px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.rows>div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;font-size:14px}
+.rows>div+div{border-top:1px solid var(--border)}
+.rows .mono{font:600 14px var(--mono);white-space:nowrap}
+.rows small{display:block;color:var(--mute);font-size:12px}
+.fine{font-size:12px;color:var(--mute);margin:12px 0 0}
+.cars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin:16px 0 6px}
+.cars span{height:28px;border-radius:5px;border:1px solid var(--border);font:500 10px var(--mono);color:var(--faint);display:flex;align-items:center;justify-content:center}
+.cars span.hot{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.cars span.me{box-shadow:0 0 0 2px var(--blue);color:var(--blue);font-weight:600}
+.cars span.hot.me{color:var(--bg)}
+.ghost{width:100%;margin-top:20px;border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:8px;min-height:46px;font-weight:500}
+.legendkey{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:20px;font-size:12px;color:var(--mute)}
+/* 시트·토스트 */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:16px 16px 0 0;max-width:560px;margin:0 auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease-out;max-height:85vh;overflow:auto}
+.sheet:not(.on){visibility:hidden;transition:transform .25s ease-out,visibility 0s .25s}.sheet.on{transform:none}
+.sheet .grab{width:36px;height:4px;border-radius:99px;background:var(--border2);margin:4px auto 14px}
+.sheet h3{margin:0 0 4px;font-size:18px;font-weight:600}
+.sheet .sub{margin:0 0 14px;color:var(--mute);font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--ink);text-align:start;width:100%}
+.opt .dot{flex:none;width:18px;height:18px;border-radius:99px;border:1.5px solid var(--border2);margin-top:2px}
+.opt[aria-checked=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.opt[aria-checked=true] .dot{border:5px solid var(--blue)}
+.opt b{font-weight:600;display:block}.opt small{color:var(--mute);font-size:13px}
+.sheet .cta{width:100%;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:96px;z-index:30;transform:translate(-50%,16px);background:var(--cta);color:var(--ctaink);padding:12px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;display:flex;gap:14px;align-items:center;max-width:calc(100% - 40px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{white-space:nowrap}.toast button{border:0;background:none;color:var(--ctaink);font-weight:600;text-decoration:underline;padding:4px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sheet,.toast,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="bar1">
+      <button class="back" id="back" aria-label="이전 단계로" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span class="brand">기차 탑승 도우미</span><span class="demo" style="margin-left:6px">데모</span>
+      <span class="steptxt" id="steptxt">1 / 4</span>
+    </div>
+    <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <div class="screens">
+    <section class="screen" id="journey" aria-labelledby="h-journey">
+      <p class="kicker">01 · 여정</p>
+      <h1 id="h-journey">어디로 가세요?</h1>
+      <p class="lede">역과 날짜만 고르면 예매한 열차를 찾아드려요.</p>
+      <div class="form">
+        <div class="fieldrow">
+          <button class="field" id="fDep"><span><small>출발역</small><b id="vDep">서울</b></span></button>
+          <button class="swap" id="swap" aria-label="출발역과 도착역 바꾸기">⇄</button>
+          <button class="field" id="fArr"><span><small>도착역</small><b id="vArr">부산</b></span></button>
+        </div>
+        <button class="field" id="fDate"><span><small>탑승일</small><b>11월 28일 (토)</b></span><span class="chev">›</span></button>
+      </div>
+      <p class="help">데모에는 경부선 4개 역과 11월 28일 실제 KTX 시간표만 들어 있어요.</p>
+      <div class="sec">
+        <div class="sechead"><h2>내 여정</h2><button class="link" id="clearRecent" hidden>모두 지우기</button></div>
+        <div class="recent" id="recent"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="train" aria-labelledby="h-train">
+      <p class="kicker">02 · 열차</p>
+      <h1 id="h-train">예매한 열차를 골라주세요</h1>
+      <div class="summary"><span class="mono" id="routeSum">서울 → 부산</span><span class="sp" style="color:var(--mute)">11월 28일 (토)</span></div>
+      <div class="toggle" role="group" aria-label="시간대" id="tf"></div>
+      <div class="trains" id="trains"></div>
+    </section>
+
+    <section class="screen" id="seat" aria-labelledby="h-seat">
+      <p class="kicker">03 · 좌석</p>
+      <h1 id="h-seat">내 자리를 눌러주세요</h1>
+      <div class="summary" id="trainSum"></div>
+      <div class="label"><span>호차</span><span id="carCount"></span></div>
+      <div class="chips" id="cars"></div>
+      <div class="label"><span>창별 햇빛 (맑은 날 예상)</span><span class="badge b-est">예상</span></div>
+      <div class="cmpbars" id="cmp"></div>
+      <div class="label"><span id="mapLabel">좌석</span><span class="badge b-todo">좌우 검증 전</span></div>
+      <div class="seatwrap" id="seatwrap">
+        <div class="dir" id="dir"></div>
+        <div class="sides"><span>왼쪽 창</span><span>오른쪽 창</span></div>
+        <div class="map" id="map"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="result" aria-labelledby="h-result">
+      <p class="kicker">04 · 안내</p>
+      <h1 id="h-result">나의 여정</h1>
+      <div class="ticket" id="ticket" style="margin-top:16px"></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="panel" id="panel" role="tabpanel"></div>
+    </section>
+  </div>
+</div>
+
+<div class="foot" id="foot"><div class="in" id="footIn"></div></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const NAMES=['서울','대전','동대구','부산'];
+const SEAT={'하행':{left:'CD',right:'AB'},'상행':{left:'AB',right:'CD'}};
+const ORDER=['journey','train','seat','result'];
+const BADGE={ok:['b-ok','확인됨'],ref:['b-ref','참고'],est:['b-est','예상'],todo:['b-todo','조사 중']};
+const badge=k=>`<span class="badge ${BADGE[k][0]}">${BADGE[k][1]}</span>`;
+const DEMO='<span class="demo">임시값</span>';
+
+/* 승강장·호차 정보. ref = 검색으로 찾은 실제 자료(18량 KTX 기준), demo = 화면 확인용 임시값 */
+const PLAT={
+ '서울':{plats:['3번','4번','5번','6번','7번','8번','9번','10번','11번','12번'],
+   data:{'4번':[{f:'에스컬레이터',car:9,src:'ref',note:'공항철도 환승 후기 · 오래된 자료'},{f:'엘리베이터',car:7,src:'demo'},{f:'계단',car:12,src:'demo'},{f:'지하철 1·4호선',car:9,src:'demo',note:'15번 출구가 4번 승강장과 연결(참고 자료)'}]},
+   fallback:[{f:'에스컬레이터',car:9,src:'demo'},{f:'엘리베이터',car:6,src:'demo'},{f:'계단',car:11,src:'demo'}],
+   arrive:{f:'에스컬레이터',car:9,src:'ref',note:'2009년 글 · 도착 승강장에서 9·10호차가 가장 가까움'}},
+ '대전':{plats:['부산 방면','서울 방면'],data:{},
+   fallback:[{f:'에스컬레이터',car:8,src:'demo'},{f:'엘리베이터',car:10,src:'demo'},{f:'계단',car:5,src:'demo'},{f:'지하철 1호선',car:8,src:'demo',note:'서광장 쪽 1호선 4번 출입구(참고 자료)'}]},
+ '동대구':{plats:['5번','6번','7번','8번','9번','10번'],
+   data:{'9번':[{f:'에스컬레이터',car:9,src:'ref',note:'2009년 글 · 서울행 승강장에서 9·10호차가 가장 가까움'},{f:'엘리베이터',car:11,src:'demo'}],
+         '10번':[{f:'에스컬레이터',car:9,src:'ref',note:'2009년 글 · 서울행 승강장에서 9·10호차가 가장 가까움'},{f:'엘리베이터',car:11,src:'demo'}]},
+   fallback:[{f:'에스컬레이터',car:10,src:'demo'},{f:'엘리베이터',car:8,src:'demo'},{f:'지하철 1호선',car:10,src:'demo',note:'환승센터 지하 1층이 1호선 연결 통로(참고 자료)'}]},
+ '부산':{plats:['8번','9번'],data:{},
+   fallback:[{f:'에스컬레이터',car:10,src:'demo'},{f:'엘리베이터',car:12,src:'demo'},{f:'지하철 1호선',car:10,src:'demo',note:'"도시철도 1호선" 표지를 따라 이동(참고 자료)'},{f:'택시·버스 출구',car:13,src:'demo'}]}
+};
+/* 지하철: 역 대응·도보시간은 data/station-map.json, 소스는 서울=/api/subway(실시간) · 대전=data/subway_daejeon.json(시각표) */
+const JDATE='2026-11-28'; // 열차 데이터가 하루치라 날짜 고정
+const JDAY0=new Date(JDATE+'T00:00:00+09:00').getTime();
+const LIVE_WINDOW=[-5,20]; // 도착이 지금 기준 이 범위(분) 안이면 실시간, 아니면 시각표
+const nowMs=()=>{const q=new URLSearchParams(location.search).get('now');return q?new Date(q).getTime():Date.now()}; // ?now=2026-11-28T10:00 은 확인용
+const LINE_NAME={1001:'1호선',1002:'2호선',1003:'3호선',1004:'4호선',1005:'5호선',1006:'6호선',1007:'7호선',1008:'8호선',1009:'9호선',1063:'경의중앙선',1065:'공항철도',1067:'경춘선',1075:'수인분당선',1077:'신분당선',1092:'우이신설선',1032:'GTX-A'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let swData=null,swTok=0;
+const loadSw=()=>swData||(swData=Promise.all([fetch('data/station-map.json').then(r=>r.json()),fetch('data/subway_daejeon.json').then(r=>r.json())]).catch(e=>{swData=null;throw e}));
+
+const S={dep:'서울',arr:'부산',key:null,car:5,seat:'7D',kind:null,tf:'all',tab:'sun',pDep:null,pArr:null};
+let D=[],groups=[],recent=[],cur='journey';
+try{Object.assign(S,JSON.parse(localStorage.getItem('tbh3')||'{}'));recent=JSON.parse(localStorage.getItem('tbh3r')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('tbh3',JSON.stringify(S));localStorage.setItem('tbh3r',JSON.stringify(recent))}catch(e){}};
+let coachSeen=false;try{coachSeen=localStorage.getItem('tbh3c')==='1'}catch(e){}
+
+const $=s=>document.querySelector(s);
+const toMin=t=>{const n=t.includes('익일');const[h,m]=t.replace('(익일)','').split(':').map(Number);return h*60+m+(n?1440:0)};
+const hm=m=>{const d=m>=1440;m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(d?'⁺¹':'')};
+const dur=m=>((m>=60?Math.floor(m/60)+'시간 ':'')+(m%60?m%60+'분':'')).trim()||'0분';
+const sideKo=s=>s==='left'?'왼쪽':'오른쪽';
+const dirOf=()=>NAMES.indexOf(S.dep)<NAMES.indexOf(S.arr)?'하행':'상행';
+const kindOf=t=>t.g==='KTX'?S.kind:t.g;
+const carCount=k=>k==='KTX 1세대'?18:8;
+const curTrain=()=>groups.find(g=>g.key===S.key);
+
+/* ---------- 공통: 시트·토스트 ---------- */
+let lastFocus=null;
+function openSheet(html,bind){
+  lastFocus=document.activeElement;
+  $('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');
+  bind&&bind();const f=$('#sheet').querySelector('button');f&&f.focus();
+}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');lastFocus&&lastFocus.focus()}
+$('#scrim').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))closeSheet()});
+let tt=null;
+function toast(msg,action,fn){
+  $('#toast').innerHTML=`<span>${msg}</span>${action?`<button id="tact">${action}</button>`:''}`;$('#toast').classList.add('on');
+  if(action)$('#tact').onclick=()=>{fn();$('#toast').classList.remove('on')};
+  clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),4000);
+}
+
+/* ---------- 화면 이동 ---------- */
+function go(id,replace){if(replace)history.replaceState(null,'','#'+id);else location.hash=id}
+function show(){
+  let id=(location.hash||'#journey').slice(1);
+  if(!ORDER.includes(id))id='journey';
+  if((id==='seat'||id==='result')&&!curTrain())id='train';
+  const back=ORDER.indexOf(id)<ORDER.indexOf(cur);cur=id;
+  for(const s of document.querySelectorAll('.screen')){s.classList.toggle('on',s.id===id);s.classList.toggle('rev',back)}
+  const i=ORDER.indexOf(id);
+  $('#steptxt').textContent=`${i+1} / 4`;
+  document.querySelectorAll('#progress i').forEach((b,j)=>b.classList.toggle('on',j<=i));
+  $('#back').hidden=i===0;
+  scrollTo(0,0);
+  ({journey:rJourney,train:rTrain,seat:rSeat,result:rResult})[id]();
+  const h=document.querySelector(`#${id} h1`);h.setAttribute('tabindex','-1');h.focus({preventScroll:true});
+}
+addEventListener('hashchange',show);
+$('#back').onclick=()=>{const i=ORDER.indexOf(cur);go(ORDER[i-1])};
+function foot(html,bind){$('#footIn').innerHTML=html;bind&&bind()}
+
+/* ---------- 1. 여정 ---------- */
+function stationSheet(which){
+  const curV=S[which];
+  openSheet(`<h3 id="sheetTitle">${which==='dep'?'출발역':'도착역'} 선택</h3><p class="sub">데모에서는 경부선 4개 역을 고를 수 있어요.</p>
+    <div class="opts" role="radiogroup">${NAMES.map(n=>`<button class="opt" role="radio" aria-checked="${n===curV}" data-st="${n}"><span class="dot"></span><span><b>${n}역</b>${n===S[which==='dep'?'arr':'dep']?'<small>지금 '+(which==='dep'?'도착역':'출발역')+'이에요. 고르면 서로 바뀌어요.</small>':''}</span></button>`).join('')}</div>`,
+  ()=>{for(const b of document.querySelectorAll('[data-st]'))b.onclick=()=>{const v=b.dataset.st,o=which==='dep'?'arr':'dep';if(S[o]===v)S[o]=S[which];S[which]=v;S.key=null;save();closeSheet();rJourney()}});
+}
+function rJourney(){
+  $('#vDep').textContent=S.dep;$('#vArr').textContent=S.arr;
+  $('#fDep').onclick=()=>stationSheet('dep');$('#fArr').onclick=()=>stationSheet('arr');
+  $('#swap').onclick=()=>{[S.dep,S.arr]=[S.arr,S.dep];S.key=null;save();rJourney()};
+  $('#fDate').onclick=()=>openSheet(`<h3 id="sheetTitle">탑승일</h3><p class="sub">데모에는 11월 28일(토) 시간표만 있어요. 실제 서비스에서는 달력으로 고르게 돼요.</p>
+    <div class="opts"><button class="opt" role="radio" aria-checked="true"><span class="dot"></span><span><b>2026년 11월 28일 (토)</b><small>KTX 시간표 · 국토교통부 TAGO</small></span></button></div><button class="cta" id="sheetOk">확인</button>`,()=>{$('#sheetOk').onclick=closeSheet});
+  $('#clearRecent').hidden=!recent.length;
+  $('#clearRecent').onclick=()=>{const old=recent;recent=[];save();rJourney();toast('내 여정을 모두 지웠어요','되돌리기',()=>{recent=old;save();rJourney()})};
+  $('#recent').innerHTML=recent.length?recent.map((r,i)=>`<button class="ritem" data-r="${i}"><span><b>${r.dep} → ${r.arr}</b><small>11월 28일 · ${r.kind||'KTX'} · ${r.car}호차 ${r.seat}</small></span><span class="mono">${r.time}</span></button>`).join('')
+    :'<div class="empty"><b>아직 등록한 여정이 없어요</b>안내 화면에서 \'내 여정으로 등록하기\'를 누르면 여기에 저장돼, 다음에 바로 열 수 있어요. 기록은 이 기기에만 남아요.</div>';
+  for(const b of document.querySelectorAll('[data-r]'))b.onclick=()=>{const r=recent[+b.dataset.r];Object.assign(S,{dep:r.dep,arr:r.arr,key:r.key,car:r.car,seat:r.seat,kind:r.kind,tab:'sun',pDep:null,pArr:null});build();save();go('result')};
+  foot('<button class="cta" id="ctaFind">열차 조회하기</button>',()=>{$('#ctaFind').onclick=()=>{build();go('train')}});
+}
+
+/* ---------- 2. 열차 ---------- */
+function build(){
+  const dir=dirOf(),g=new Map();
+  for(const t of D){
+    if(t.dir!==dir)continue;
+    const i=t.stops.findIndex(s=>s[0]===S.dep),j=t.stops.findIndex(s=>s[0]===S.arr);
+    if(i<0||j<=i)continue;
+    const key=t.g+'|'+t.stops.map(s=>s[1]).join(',');
+    if(g.has(key)){g.get(key).nos.push(+t.no);continue}
+    g.set(key,{...t,key,nos:[+t.no],d:toMin(t.stops[i][1]),a:toMin(t.stops[j][1]),route:t.stops.slice(i,j+1)});
+  }
+  groups=[...g.values()].sort((x,y)=>x.d-y.d);
+}
+const TF=[['all','전체'],['am','오전'],['pm','오후'],['ev','저녁']];
+const inTf=t=>S.tf==='all'||(S.tf==='am'&&t.d<720)||(S.tf==='pm'&&t.d>=720&&t.d<1080)||(S.tf==='ev'&&t.d>=1080);
+function trainSheet(t,next){
+  openSheet(`<h3 id="sheetTitle">차종을 확인해 주세요</h3><p class="sub">시간표에는 'KTX'로만 나와요. 예매 화면의 열차 종류를 골라주세요. 호차 수가 달라져요.</p>
+    <div class="opts" role="radiogroup">${[['KTX 1세대','18량 · 1~18호차'],['KTX-산천','8량 · 1~8호차']].map(([k,s])=>`<button class="opt" role="radio" aria-checked="${S.kind===k}" data-k="${k}"><span class="dot"></span><span><b>${k}</b><small>${s}</small></span></button>`).join('')}</div>
+    <button class="cta" id="kindOk" ${S.kind?'':'disabled'}>좌석 고르기</button>`,
+  ()=>{for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{S.kind=b.dataset.k;document.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-checked',x===b));$('#kindOk').disabled=false};
+       $('#kindOk').onclick=()=>{closeSheet();next()}});
+}
+function rTrain(){
+  if(!groups.length&&D.length)build();
+  $('#routeSum').textContent=`${S.dep} → ${S.arr}`;
+  $('#tf').innerHTML=TF.map(([k,v])=>`<button data-tf="${k}" aria-pressed="${S.tf===k}">${v}</button>`).join('');
+  for(const b of document.querySelectorAll('[data-tf]'))b.onclick=()=>{S.tf=b.dataset.tf;save();rTrain()};
+  const list=groups.filter(inTf);
+  $('#trains').innerHTML=!D.length?'<div class="empty"><b>시간표를 불러오는 중이에요</b>잠시만 기다려 주세요.</div>'
+    :!list.length?`<div class="empty"><b>이 시간대에는 열차가 없어요</b>${groups.length?'위에서 다른 시간대를 골라 보세요.':'이 구간에 서는 KTX가 데모 데이터에 없어요. 역을 바꿔 보세요.'}</div>`
+    :list.map(t=>`<button class="train" data-k="${t.key}" aria-pressed="${t.key===S.key}">
+      <span class="t">${hm(t.d)}</span><span class="ln" aria-hidden="true"></span><span class="t">${hm(t.a)}</span>
+      <span class="meta"><span class="tag">${t.g}</span>${t.g==='KTX'?'<span class="badge b-est">차종 확인 필요</span>':''}<span>${dur(t.a-t.d)}</span><span>${t.route.length>2?t.route.slice(1,-1).map(s=>s[0]).join('·')+' 정차':'무정차'}</span><span style="font-family:var(--mono)">${t.nos.join('/')}</span></span></button>`).join('');
+  for(const b of document.querySelectorAll('.train'))b.onclick=()=>{if(S.key!==b.dataset.k){S.key=b.dataset.k;S.kind=null;S.pDep=null;S.pArr=null}save();rTrain()};
+  const t=curTrain();
+  foot(`${t?`<div class="sel">선택한 열차<b>${hm(t.d)} ${t.g}</b></div>`:''}<button class="cta" id="ctaSeat" ${t?'':'disabled'}>${t?'좌석 고르기':'열차를 먼저 골라주세요'}</button>`,()=>{
+    $('#ctaSeat').onclick=()=>{const t=curTrain();if(!t)return;if(t.g==='KTX'&&!S.kind)trainSheet(t,()=>go('seat'));else go('seat')}});
+}
+
+/* ---------- 3. 좌석 ---------- */
+function sunFor(t,col){
+  const map=SEAT[t.dir],my=map.left.includes(col)?'left':'right',other=my==='left'?'right':'left';
+  const out=[];
+  for(const[seg,f0,t0,side]of t.sun){
+    const f=Math.max(toMin(f0),t.d),to=Math.min(toMin(t0),t.a);if(to<=f)continue;
+    const k=side==='night'?'night':side===my?'direct':side===other?'shade':'weak';
+    const last=out[out.length-1];
+    if(last&&last.k===k&&last.side===side&&last.to===f)last.to=to;else out.push({f,to,k,side,seg});
+  }
+  return{my,other,pieces:out};
+}
+const sideMins=(p,s)=>p.filter(x=>x.side===s).reduce((a,x)=>a+x.to-x.f,0);
+const letters=(t,s)=>SEAT[t.dir][s].split('').join('·');
+function rSeat(){
+  const t=curTrain();if(!t)return;
+  if(t.g==='KTX'&&!S.kind){trainSheet(t,rSeat)}
+  const k=kindOf(t)||'KTX-산천',n=carCount(k);if(S.car>n)S.car=1;
+  $('#trainSum').innerHTML=`<span class="mono">${hm(t.d)} → ${hm(t.a)}</span><span class="tag">${k}</span><button class="link sp" id="chgTrain">열차 바꾸기</button>`;
+  $('#chgTrain').onclick=()=>go('train');
+  $('#carCount').innerHTML=`${n}량${t.g==='KTX'?` · <button class="link" id="chgKind" style="margin:0 0 0 4px;padding:0">차종 바꾸기</button>`:''}`;
+  if($('#chgKind'))$('#chgKind').onclick=()=>trainSheet(t,rSeat);
+  $('#cars').className='chips cols';$('#cars').style.setProperty('--cols',n===18?6:4);$('#cars').innerHTML=Array.from({length:n},(_,i)=>`<button class="chip" data-car="${i+1}" aria-pressed="${S.car===i+1}" aria-label="${i+1}호차">${n===18?i+1:(i+1)+'호차'}</button>`).join('');
+  for(const b of document.querySelectorAll('[data-car]'))b.onclick=()=>{S.car=+b.dataset.car;save();rSeat()};
+  const L=SEAT[t.dir].left,R=SEAT[t.dir].right;
+  const lw=[...L].find(c=>'AD'.includes(c)),la=L.replace(lw,''),rw=[...R].find(c=>'AD'.includes(c)),ra=R.replace(rw,'');
+  const order=[lw,la,ra,rw];
+  const all=sunFor(t,lw).pieces,lm=sideMins(all,'left'),rm=sideMins(all,'right'),mx=Math.max(lm,rm,1);
+  const col=S.seat.slice(-1),{my}=sunFor(t,col);
+  $('#cmp').innerHTML=[['left',lm,L],['right',rm,R]].map(([s,m,ls])=>`<div class="cb ${s===my?'me':''}"><span>${sideKo(s)} 창 (${ls.split('').join('·')})</span><span class="track"><i style="width:${m/mx*100}%"></i></span><span class="v">${dur(m)}</span></div>`).join('');
+  $('#mapLabel').textContent=`${S.car}호차 좌석`;
+  $('#dir').innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>열차가 가는 쪽 · ${S.arr}`;
+  let h=`<div class="mr"><span></span>${order.slice(0,2).map(c=>`<span class="${'AD'.includes(c)?'win':''}">${c}</span>`).join('')}<span>통로</span>${order.slice(2).map(c=>`<span class="${'AD'.includes(c)?'win':''}">${c}</span>`).join('')}</div>`;
+  for(let r=1;r<=15;r++){
+    const sb=c=>{const id=r+c;return`<button class="st" data-seat="${id}" aria-pressed="${S.seat===id}" aria-label="${id}석${'AD'.includes(c)?', 창가':', 통로'}">${id}</button>`};
+    h+=`<div class="mr"><span>${r}</span>${sb(order[0])}${sb(order[1])}<span></span>${sb(order[2])}${sb(order[3])}</div>`;
+  }
+  $('#map').innerHTML=h;
+  for(const b of document.querySelectorAll('[data-seat]'))b.onclick=()=>{S.seat=b.dataset.seat;save();rSeat()};
+  if(!coachSeen&&!$('#coach')){
+    $('#seatwrap').insertAdjacentHTML('beforeend',`<div class="coach" id="coach" role="note"><b>화살표가 열차가 가는 방향이에요.</b><br>이 기준으로 왼쪽·오른쪽 창의 햇빛을 계산해요.<br><button id="coachOk">알겠어요</button></div>`);
+    $('#coachOk').onclick=()=>{coachSeen=true;try{localStorage.setItem('tbh3c','1')}catch(e){}$('#coach').remove()};
+  }
+  foot(`<div class="sel">선택한 자리<b>${S.car}호차 ${S.seat}</b>${'AD'.includes(col)?'창가':'통로'} · 진행방향 ${sideKo(my)}</div><button class="cta" id="ctaRes">안내 보기</button>`,()=>{
+    $('#ctaRes').onclick=()=>{S.tab='sun';save();go('result')}});
+}
+const same=x=>x.key===S.key&&x.dep===S.dep&&x.arr===S.arr&&x.car===S.car&&x.seat===S.seat;
+const isSaved=()=>recent.some(same);
+function register(t){
+  const r={dep:S.dep,arr:S.arr,key:S.key,car:S.car,seat:S.seat,kind:kindOf(t),time:hm(t.d)};
+  const old=recent;
+  recent=[r,...recent.filter(x=>!(x.key===r.key&&x.dep===r.dep&&x.arr===r.arr))].slice(0,5);save();
+  toast('내 여정에 등록했어요','되돌리기',()=>{recent=old;save();rResult()});
+}
+/* ---------- 4. 결과 ---------- */
+/* 데모 범위: 햇빛 + 환승만. 승차/하차(pPlat)는 데이터 확보 후 TABS에 다시 추가 */
+const TABS=[['sun','햇빛'],['subway','지하철']];
+function rResult(){
+  const t=curTrain();if(!t)return;
+  if(!TABS.some(x=>x[0]===S.tab))S.tab='sun';
+  const col=S.seat.slice(-1),win='AD'.includes(col),{my}=sunFor(t,col);
+  $('#ticket').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><small style="font-family:var(--mono)">11.28 SAT · ${t.nos.join('/')}</small>${badge('ok')}</div>
+    <div class="row"><div><small>${S.dep}역</small><span class="tm">${hm(t.d)}</span></div><div class="mid">${dur(t.a-t.d)}<i></i>${t.dir}</div><div style="text-align:end"><small>${S.arr}역</small><span class="tm">${hm(t.a)}</span></div></div>
+    <div class="info"><div><small>열차</small><b>${kindOf(t)||t.g}</b></div><div><small>자리</small><b style="font-family:var(--mono)">${S.car}호차 ${S.seat}</b></div><div><small>위치</small><b>${win?'창가':'통로'} · ${sideKo(my)}</b></div></div>`;
+  $('#tabs').hidden=true;
+  $('#panel').innerHTML=pSun(t)+`<div style="margin-top:32px;padding-top:28px;border-top:1px solid var(--border)">${pSubway(t)}</div>`;
+  for(const b of document.querySelectorAll('[data-plat]'))b.onclick=()=>{const[w,p]=b.dataset.plat.split('|');S[w==='dep'?'pDep':'pArr']=p;save();rResult()};
+  if($('#report'))$('#report').onclick=reportSheet;
+  const saved=isSaved();
+  foot(`<button class="cta2" id="ctaNew">새 여정 찾기</button><button class="cta${saved?' done':''}" id="ctaReg" aria-pressed="${saved}">${saved?'✓ 내 여정에 등록됨':'내 여정으로 등록하기'}</button>`,()=>{
+    $('#ctaNew').onclick=()=>{S.key=null;S.tab='sun';save();go('journey')};
+    $('#ctaReg').onclick=()=>{if(isSaved()){const old=recent;recent=recent.filter(x=>!same(x));save();rResult();toast('내 여정에서 뺐어요','되돌리기',()=>{recent=old;save();rResult()})}else{register(t);rResult()}}});
+}
+function pSun(t){
+  const col=S.seat.slice(-1),win='AD'.includes(col),{my,other,pieces}=sunFor(t,col);
+  const span=t.a-t.d,mine=sideMins(pieces,my),theirs=sideMins(pieces,other);
+  const direct=pieces.filter(p=>p.k==='direct');
+  const meaning=!direct.length?'맑은 날에도 내 창으로는 직사광선이 거의 들지 않아요.'
+    :`<b>${direct.map(p=>hm(p.f)+'~'+hm(p.to)).join(', ')}</b>에 내 창(진행방향 ${sideKo(my)})으로 해가 들어요.${win?'':' 통로석이라 비스듬히 들어와요.'}`;
+  const cmp=mine===theirs?'반대편 창과 비슷해요.':mine>theirs?`반대편(${letters(t,other)}석)보다 ${dur(mine-theirs)} 더 길어요.`:`반대편(${letters(t,other)}석)보다 ${dur(theirs-mine)} 짧아요.`;
+  const ticks=[[S.dep,t.d],...t.route.slice(1,-1).map(s=>[s[0],toMin(s[1])]),[S.arr,t.a]];
+  const LBL={direct:'내 창 직사광선',weak:'해가 앞·뒤 (약함)',shade:'반대쪽 · 그늘',night:'해가 없음'};
+  const SIDE={left:'왼쪽',right:'오른쪽',front:'정면',back:'뒤쪽',night:'밤'};
+  return `<div class="sechead" style="margin-bottom:6px"><span class="kicker" style="margin:0">내 창 직사광선 시간</span><span style="display:flex;gap:6px">${badge('est')}<span class="tag">맑은 날 기준</span></span></div>
+  <div class="hero"><span class="num">${mine}<small>분</small></span><p>${meaning}</p><p style="color:var(--mute);margin-top:2px">${cmp}</p></div>
+  <div class="sunbar" role="img" aria-label="출발부터 도착까지 햇빛 띠">${pieces.map(p=>`<i class="k-${p.k}" style="flex-grow:${p.to-p.f}" title="${hm(p.f)}~${hm(p.to)} ${LBL[p.k]}"></i>`).join('')}${ticks.slice(1,-1).map(([,m])=>`<span class="tickline" style="left:${(m-t.d)/span*100}%"></span>`).join('')}</div>
+  <div class="ticks">${ticks.map(([n,m])=>`<span style="left:${(m-t.d)/span*100}%">${n}<em>${hm(m)}</em></span>`).join('')}</div>
+  <div class="legend">${Object.entries(LBL).filter(([k])=>pieces.some(p=>p.k===k)).map(([k,v])=>`<span><i class="k-${k}"></i>${v}</span>`).join('')}</div>
+  ${mine-theirs>=15?`<div class="callout"><b>자리를 바꿀 수 있다면</b> 반대편 ${letters(t,other)}석이 덜 눈부셔요.</div>`:direct.length?'<div class="callout"><b>팁</b> 해가 드는 구간 전에 블라인드를 내려두면 편해요.</div>':''}
+  <div class="rows">${pieces.map(p=>`<div><span class="mono">${hm(p.f)}–${hm(p.to)}</span><span>${p.seg}<small>해가 ${SIDE[p.side]}에 있어요</small></span><span class="tag">${LBL[p.k].split(' (')[0]}</span></div>`).join('')}</div>
+  <p class="fine">역 사이를 직선으로 달린다고 보고 계산했어요. 터널·산 그늘은 빠져 있고, 좌석 글자와 좌우 대응은 아직 검증 전이에요.</p>`;
+}
+function pPlat(t,which){
+  const station=which==='dep'?S.dep:S.arr,P=PLAT[station],n=carCount(kindOf(t)||'KTX-산천');
+  const pk=which==='dep'?'pDep':'pArr';
+  if(!S[pk]||!P.plats.includes(S[pk])){const dn=t.dir==='하행';S[pk]={'서울':'4번','대전':dn?'부산 방면':'서울 방면','동대구':dn?'5번':'9번','부산':'8번'}[station]}
+  const plat=S[pk];
+  let rows=P.data[plat]||P.fallback;
+  if(which==='arr'&&!P.data[plat]&&P.arrive)rows=[P.arrive,...rows.filter(r=>r.f!==P.arrive.f)];
+  const scale=c=>n===18?c:Math.max(1,Math.round(c*n/18));
+  const items=rows.map(r=>n!==18&&r.src==='ref'?{...r,src:'demo',c:scale(r.car),note:`${r.note} · 18량 기준 ${r.car}호차를 환산`}:{...r,c:scale(r.car)});
+  const best=items[0],hot=new Set(items.map(r=>r.c));
+  const lvl=items.some(r=>r.src==='ref')?'ref':'todo';
+  const tip=which==='dep'
+    ?(best.c===S.car?`내 호차(${S.car}호차)가 ${best.f} 바로 앞이에요.`:`<b>${best.c}호차</b> 쪽에서 타고 열차 안에서 ${S.car}호차로 걸어가면 승강장을 덜 걸어요.`)
+    :(best.c===S.car?`내 호차 출입문으로 내리면 ${best.f}가 바로 앞이에요.`:`도착 5분 전, <b>${best.c}호차</b> 쪽 출입문으로 미리 이동하세요.`);
+  return `<div class="sechead" style="margin-bottom:6px"><h2>${station}역 ${which==='dep'?'승차':'하차'} 위치</h2><span style="display:flex;gap:6px">${badge(lvl)}${items.some(r=>r.src==='demo')?DEMO:''}</span></div>
+  <p class="fine" style="margin:0 0 10px">${which==='dep'?'승강장 번호는 출발 15분 전쯤 전광판과 앱에 안내돼요. 안내된 번호를 골라주세요.':'도착 승강장 번호를 골라주세요.'}</p>
+  <div class="chips">${P.plats.map(p=>`<button class="chip" data-plat="${which}|${p}" aria-pressed="${p===plat}">${p}</button>`).join('')}</div>
+  <div class="cars" style="--n:${n}" role="img" aria-label="${n}량 열차 중 시설과 가까운 호차 표시">${Array.from({length:n},(_,i)=>`<span class="${hot.has(i+1)?'hot':''} ${S.car===i+1?'me':''}">${i+1}</span>`).join('')}</div>
+  <div class="legend"><span><i style="background:var(--ink)"></i>시설과 가까운 호차</span><span><i style="box-shadow:0 0 0 2px var(--blue);border:0"></i>내 호차 (${S.car})</span></div>
+  <div class="callout">${tip}</div>
+  <div class="rows">${items.map(r=>`<div><span class="mono">${r.c}호차</span><span>${r.f}${r.note?`<small>${r.note}</small>`:''}</span>${r.src==='ref'?badge('ref'):DEMO}</div>`).join('')}</div>
+  ${n!==18?'<p class="fine">8량 열차 위치는 18량 기준 자료를 비율로 환산한 임시값이에요.</p>':''}
+  <button class="ghost" id="report">이 정보가 실제와 달라요</button>`;
+}
+function pSubway(t){
+  const tok=++swTok;
+  fillSubway(t,tok);
+  return `<div id="sw" aria-live="polite"><div class="sechead" style="margin-bottom:6px"><h2>${esc(S.arr)}역 지하철</h2></div><p class="fine">지하철 정보를 불러오는 중이에요…</p></div>`;
+}
+function swShell(badges,body){
+  return `<div class="sechead" style="margin-bottom:6px"><h2>${esc(S.arr)}역 지하철</h2><span style="display:flex;gap:6px">${badges}</span></div>${body}
+  <div class="legendkey">${badge('ok')}공식 시간표·실시간 ${badge('ref')}검색 자료 ${badge('est')}계산 결과 ${badge('todo')}데이터 없음 ${DEMO}화면 확인용</div>`;
+}
+async function fillSubway(t,tok){
+  let html;
+  try{html=await buildSubway(t)}catch(e){html=swShell(badge('todo'),'<p class="fine">지하철 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>')}
+  const el=$('#sw');if(tok===swTok&&el)el.innerHTML=html;
+}
+async function buildSubway(t){
+  const [map,dj]=await loadSw(),m=map.stations[S.arr];
+  if(!m||!m.source)return swShell(badge('todo'),`<div class="hero"><p><b>${esc(S.arr)}역 지하철 정보는 준비 중이에요.</b><br>아직 연결된 시간표·실시간 자료가 없어요.</p></div>`);
+  const ready=t.a+m.walk,diff=(JDAY0+t.a*60000-nowMs())/60000;
+  const live=m.source==='seoul'&&diff>=LIVE_WINDOW[0]&&diff<=LIVE_WINDOW[1];
+  let rows=[],mode='tt';
+  if(live){
+    const j=await (await fetch('/api/subway?station='+encodeURIComponent(m.subway))).json();
+    if(!Array.isArray(j.trains))throw new Error('bad response');
+    const base=Date.parse(j.fetchedAt)||Date.now();
+    rows=j.trains.map(x=>({ln:LINE_NAME[x.subwayId]||x.label||'',dir:x.headTo+'행'+(x.express?' · 급행':''),m:Math.round((base+x.etaSec*1000-JDAY0)/60000),kind:x.kind==='exact'?'live':'est'}));
+    mode='live';
+  }else if(m.source==='daejeon'){
+    const st=dj.stations[m.subway]||{},dt=[0,6].includes(new Date(JDATE+'T12:00:00+09:00').getUTCDay())?'holiday':'weekday'; // 토요일은 휴일 시각표로 처리
+    for(const[k,lbl]of[['상행','판암 방면'],['하행','반석 방면']])
+      ((st[k]||{})[dt]||[]).map(x=>x[0]).sort((a,b)=>a-b).filter(x=>x>=t.a).slice(0,4).forEach(x=>rows.push({ln:'1호선',dir:lbl,m:x,kind:'tt'}));
+  }else{
+    return swShell(badge('todo'),`<div class="hero"><p><b>${esc(S.arr)}역은 실시간 정보만 연결돼 있어요.</b><br>도착이 임박한 날(약 ${LIVE_WINDOW[1]}분 전부터)에 보여드려요. 미리 보는 시간표는 아직 없어요.</p></div>`);
+  }
+  rows.sort((x,y)=>x.m-y.m);
+  const f=rows.findIndex(r=>r.m>=ready);
+  if(f<0)return swShell(badge('todo'),`<div class="hero"><p><b>${hm(ready)} 이후에 탈 수 있는 열차를 찾지 못했어요.</b><br>${live?'실시간 목록에 아직 올라오지 않았거나':'시간표에 남은 열차가 없거나'} 막차가 지났을 수 있어요.</p></div>`);
+  const first=rows[f],shown=rows.slice(Math.max(0,f-2),Math.max(0,f-2)+6);
+  const KIND={live:'',est:'<span class="tag">예상</span>',tt:''};
+  const head=badge(mode==='tt'||first.kind==='live'?'ok':'est')+(m.walkSrc==='demo'?DEMO:'');
+  return swShell(head,`<div class="hero"><span class="num" style="font-size:40px">${first.m-t.a}분</span><p>${esc(S.arr)}역 도착(${hm(t.a)}) 뒤 이만큼 지나면 <b>${esc(first.ln)} ${esc(first.dir)}</b> ${hm(first.m)} 열차예요. 역 안에서 걷는 약 ${m.walk}분을 이미 더했어요${m.walkSrc==='demo'?'(임시값)':''}.</p></div>
+  <div class="rows">${shown.map(r=>`<div><span class="mono">${hm(r.m)}</span><span>${esc(r.ln)} · ${esc(r.dir)} · ${r.m>=t.a?(r.m-t.a)+'분 뒤':''}</span>${r.m<ready?'<span class="badge b-todo">놓쳐요</span>':r===first?'<span class="badge b-ok">탈 수 있어요</span>':(KIND[r.kind]||'<span class="tag">여유</span>')}</div>`).join('')}</div>
+  ${m.subway!==S.arr?`<p class="fine">${esc(S.arr)}역과 다른 역이에요. <b>${esc(m.subway)}역</b> 기준이고, 걷는 시간은 ${m.walk}분으로 넉넉히 잡았어요.</p>`:''}
+  <p class="fine">${mode==='live'?'서울시 실시간 도착정보예요. “○번째 전역” 표기는 정거장당 약 2분으로 환산한 예상이에요.':'대전교통공사 시간표(2025-09-30 기준)예요. 토요일은 휴일 시간표로 보며, 공휴일 구분은 반영하지 않았어요.'}</p>`);
+}
+function reportSheet(){
+  const which=S.tab==='board'?'dep':'arr',station=which==='dep'?S.dep:S.arr,plat=S[which==='dep'?'pDep':'pArr'];
+  let pick=null;
+  openSheet(`<h3 id="sheetTitle">무엇이 다른가요?</h3><p class="sub">${station}역 ${plat} 승강장 정보를 바로잡는 데 쓰여요.</p>
+    <div class="opts" role="radiogroup">${['에스컬레이터 위치가 달라요','엘리베이터 위치가 달라요','계단 위치가 달라요','지하철 가는 길이 달라요'].map((v,i)=>`<button class="opt" role="radio" aria-checked="false" data-rp="${i}"><span class="dot"></span><span><b>${v}</b></span></button>`).join('')}</div>
+    <button class="cta" id="rpOk" disabled>제보 보내기</button><p class="help" style="text-align:center">데모라 실제로 전송되지는 않아요.</p>`,
+  ()=>{for(const b of document.querySelectorAll('[data-rp]'))b.onclick=()=>{pick=b;document.querySelectorAll('[data-rp]').forEach(x=>x.setAttribute('aria-checked',x===b));$('#rpOk').disabled=false};
+       $('#rpOk').onclick=()=>{closeSheet();toast('고마워요. 데모라 제보는 저장되지 않았어요.')}});
+}
+
+/* ---------- 시작 ---------- */
+show();
+fetch('data/journeys-20261128.json').then(r=>r.json()).then(d=>{D=d;build();show()})
+  .catch(()=>{$('#trains').innerHTML='<div class="empty"><b>시간표를 불러오지 못했어요</b>새로고침해 주세요.</div>'});
+}
+</script>
+</body>
+</html>
