@@ -567,7 +567,9 @@ function reportSheet(){
 
 /* ---------- 시작 ---------- */
 show();
-fetch('data/journeys-20261128.json').then(r=>r.json()).then(d=>{D=d;build();show()})
+/* 열차 목록: 서버 함수(TAGO 실시간 조회·햇빛 계산)를 먼저 쓰고, 실패하면 하루치 정적 파일(11/28)로 대신한다 */
+fetch('/api/journeys?date='+JDATE.replace(/-/g,'')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.trains||!j.trains.length)throw 0;return j.trains})
+  .catch(()=>fetch('data/journeys-20261128.json').then(r=>r.json())).then(d=>{D=d;build();show()})
   .catch(()=>{$('#trains').innerHTML='<div class="empty"><b>시간표를 불러오지 못했어요</b>새로고침해 주세요.</div>'});
 }
 </script>
