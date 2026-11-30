@@ -304,6 +304,11 @@ details.more{margin-top:14px;border:1px solid var(--border);border-radius:12px;b
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+/* 안드로이드 앱(Capacitor) 안에서 돌 때: 데이터·API는 배포된 사이트에서 받고, 알림·캘린더는 폰 기능을 쓴다 */
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const BASE=NATIVE?'https://trainseat-info.vercel.app':'';
+const PLUG=n=>NATIVE&&window.Capacitor.Plugins&&Capacitor.Plugins[n];
+let lastWx=null;
 {
 const NAMES=['행신','서울','영등포','수원','광명','수서','동탄','평택지제','천안아산','오송','대전','김천구미','서대구','동대구','경주','울산','경산','밀양','물금','구포','부산'];
 const WD='일월화수목금토';
@@ -703,7 +708,7 @@ function pDoor(t){
   <div class="hero"><p style="margin-top:0"><b>${d.label} 출입문</b>으로 타면 가까워요. ${S.seat}석은 ${d.r}열이라 문에서 약 ${d.dist}열 떨어져 있어요.</p></div>
   <div class="doorbar" role="img" aria-label="${S.car}호차 안 내 좌석 위치와 가까운 출입문"><span class="door ${d.side==='front'?'go':''} ${d.ends.front?'':'no'}">${d.ends.front?d.ends.front.join('·'):''}</span><span class="car">${dots}</span><span class="door ${d.side==='back'?'go':''} ${d.ends.back?'':'no'}">${d.ends.back?d.ends.back.join('·'):''}</span></div>
   <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute)"><span>1열 쪽</span><span>${ROWS}열 쪽</span></div>
-  <button class="ghost ilab" id="alertBtn" style="justify-content:center">${IC.bell}출발 5분 전·도착 전에 알려주기</button>
+  <button class="ghost ilab" id="alertBtn" style="justify-content:center">${IC.bell}출발 전 브리핑·탑승·도착 알림</button>
   <p class="fine">코레일 좌석배치도를 보고 열 위치로 가까운 호차 끝을 고른 값이에요. 호차 끝마다 문이 있다고 보고 계산했고, 승강장에서 서 있는 위치는 반영하지 않아요.</p>`;
 }
 /* 알림: 페이지가 열려 있을 때 알림+소리, 그리고 캘린더(.ics) 알람 */
@@ -712,10 +717,32 @@ let audioCtx=null,alertTimers=[];
 function playSound(k){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const now=audioCtx.currentTime;for(const[f,at]of SOUNDS[k][1]){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=k==='bell'?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(0,now+at);g.gain.linearRampToValueAtTime(.25,now+at+.02);g.gain.exponentialRampToValueAtTime(.001,now+at+.9);o.connect(g).connect(audioCtx.destination);o.start(now+at);o.stop(now+at+1)}}catch(e){}}
 const depMs=t=>dObj(S.date).getTime()-9*3600e3+t.d*60000;
 function fireAlert(title,body){playSound(S.snd||'chime');toast(`${title} · ${body}`);try{if('Notification'in window&&Notification.permission==='granted')new Notification(title,{body,tag:'tbh-'+title})}catch(e){}}
+function alertList(t){
+  const d=doorFor(t),list=[];
+  if(S.aBrief){const wx=lastWx&&lastWx.date===S.date&&lastWx.arr===S.arr?` · ${S.arr} 날씨: ${lastWx.txt}`:'';
+    list.push([901,depMs(t)-60*60000,`출발 1시간 전 · ${hm(t.d)} ${S.dep}→${S.arr}`,`KTX ${t.nos[0]} ${S.car}호차 ${S.seat} · ${d.label} 출입문이 가까워요${wx}`])}
+  if(S.aDep)list.push([902,depMs(t)-5*60000,'곧 탑승 시간이에요',`${S.dep}역 ${hm(t.d)} 출발 · ${d.label} 출입문이 가까워요(${S.car}호차 ${S.seat})`]);
+  if(S.aArr)list.push([903,arrMs(t)-(S.aArrMin||10)*60000,`${S.arr}역 도착 ${S.aArrMin||10}분 전`,'내릴 준비를 해 주세요']);
+  return list;
+}
+/* 앱: 폰에 알림을 예약해서 잠금 화면에서도 고른 알림음으로 울린다. 한 번에 여정 하나(같은 id를 덮어씀) */
+async function nativeSchedule(t){
+  const L=PLUG('LocalNotifications');if(!L)return -2;
+  const p=await L.requestPermissions();if(p.display!=='granted')return -1;
+  for(const k in SOUNDS)await L.createChannel({id:'tbh_'+k,name:'알림음: '+SOUNDS[k][0],description:'기차 탑승 도우미 알림',importance:5,sound:k+'.wav',vibration:true,visibility:1});
+  try{const e=await L.checkExactNotificationSetting();if(e&&e.exact_alarm&&e.exact_alarm!=='granted')await L.changeExactNotificationSetting()}catch(e){}
+  await L.cancel({notifications:[{id:901},{id:902},{id:903}]});
+  const now=Date.now(),items=alertList(t).filter(([,at])=>at>now).map(([id,at,title,body])=>({id,title,body,largeBody:body,channelId:'tbh_'+(S.snd||'chime'),schedule:{at:new Date(at),allowWhileIdle:true}}));
+  if(items.length)await L.schedule({notifications:items});
+  return items.length;
+}
+async function nativeCalendar(t){
+  const C=PLUG('CalendarIntent');if(!C)return false;const d=doorFor(t);
+  await C.insert({title:`KTX ${t.nos[0]} ${S.dep}→${S.arr} · ${S.car}호차 ${S.seat}`,begin:depMs(t),end:arrMs(t),location:S.dep+'역',description:`${d.label} 출입문이 가까워요(참고) · 기차 탑승 도우미`});
+  return true;
+}
 function scheduleAlerts(t){
-  alertTimers.forEach(clearTimeout);alertTimers=[];const d=doorFor(t),now=Date.now(),list=[];
-  if(S.aDep)list.push([depMs(t)-5*60000,'곧 탑승 시간이에요',`${S.dep}역 ${hm(t.d)} 출발 · ${d.label} 출입문이 가까워요(${S.car}호차 ${S.seat})`]);
-  if(S.aArr)list.push([arrMs(t)-(S.aArrMin||10)*60000,`${S.arr}역 도착 ${S.aArrMin||10}분 전`,'내릴 준비를 해 주세요']);
+  alertTimers.forEach(clearTimeout);alertTimers=[];const now=Date.now(),list=alertList(t).map(([,at,ti,b])=>[at,ti,b]);
   let n=0;for(const[at,ti,b]of list){const w=at-now;if(w>0&&w<24*3600e3){alertTimers.push(setTimeout(()=>fireAlert(ti,b),w));n++}}
   return n;
 }
@@ -729,26 +756,29 @@ function icsFor(t){
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//trainseat-info//KO','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
 }
 function alertSheet(t){
-  S.aDep=S.aDep??true;S.aArr=S.aArr??true;S.aArrMin=S.aArrMin||10;S.snd=S.snd||'chime';
-  const perm='Notification'in window?Notification.permission:'unsupported';
-  openSheet(`<h3 id="sheetTitle">알림 설정</h3><p class="sub">이 화면을 열어둔 동안 소리와 알림으로 알려드려요. 휴대폰을 잠가도 받으려면 캘린더에 추가해 주세요.</p>
+  S.aDep=S.aDep??true;S.aArr=S.aArr??true;S.aBrief=S.aBrief??true;S.aArrMin=S.aArrMin||10;S.snd=S.snd||'chime';
+  const perm=NATIVE?'native':'Notification'in window?Notification.permission:'unsupported';
+  openSheet(`<h3 id="sheetTitle">알림 설정</h3><p class="sub">${NATIVE?'휴대폰이 잠겨 있어도 고른 알림음으로 알려드려요.':'이 화면을 열어둔 동안 소리와 알림으로 알려드려요. 휴대폰을 잠가도 받으려면 캘린더에 추가해 주세요.'}</p>
    <div class="opts">
+    <label class="opt"><input type="checkbox" id="aBrief" ${S.aBrief?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>출발 1시간 전 브리핑</b><small>${hm(t.d-60)} · 좌석, 가까운 출입문, 도착역 날씨</small></span></label>
     <label class="opt"><input type="checkbox" id="aDep" ${S.aDep?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>출발 5분 전</b><small>${hm(t.d-5)} · 가까운 출입문(${doorFor(t).label})을 알려드려요</small></span></label>
     <label class="opt"><input type="checkbox" id="aArr" ${S.aArr?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>도착 전 깨우기</b><small><select id="aArrMin" style="font:inherit;border:1px solid var(--border);border-radius:6px;padding:2px 4px">${[5,10,15,20].map(m=>`<option ${m===S.aArrMin?'selected':''} value="${m}">${m}분 전</option>`).join('')}</select> · ${S.arr}역 ${hm(t.a)} 도착</small></span></label>
    </div>
    <p class="sub" style="margin:16px 0 8px">알림음 <small style="color:var(--faint)">눌러서 들어보기</small></p>
    <div class="snd" role="radiogroup">${Object.entries(SOUNDS).map(([k,[n]])=>`<button class="chip" role="radio" data-snd="${k}" aria-pressed="${S.snd===k}">${n}</button>`).join('')}</div>
    ${perm==='denied'?'<p class="fine">브라우저 알림이 꺼져 있어요. 소리와 화면 안내로만 알려드려요.</p>':perm==='unsupported'?'<p class="fine">이 브라우저는 알림을 지원하지 않아요. 아이폰은 홈 화면에 추가한 뒤 써야 해요.</p>':''}
-   <button class="cta" id="aOk">이 화면에서 알림 켜기</button>
-   <button class="ghost ilab" id="aIcs" style="justify-content:center;margin-top:8px">${IC.cal||''}캘린더에 추가 (.ics)</button>
-   <p class="fine">캘린더 알람은 휴대폰 기본 알림음으로 울려요. 고른 알림음은 이 화면이 열려 있을 때만 재생돼요.</p>`,
+   <button class="cta" id="aOk">${NATIVE?'알림 예약하기':'이 화면에서 알림 켜기'}</button>
+   <button class="ghost ilab" id="aIcs" style="justify-content:center;margin-top:8px">${IC.cal||''}${NATIVE?'캘린더에 추가':'캘린더에 추가 (.ics)'}</button>
+   <p class="fine">${NATIVE?'정확한 시각에 울리려면 "알람 및 리마인더" 권한이 필요해요. 처음 한 번 설정 화면이 열려요. 무음 모드에서는 진동만 울려요.':'캘린더 알람은 휴대폰 기본 알림음으로 울려요. 고른 알림음은 이 화면이 열려 있을 때만 재생돼요.'}</p>`,
   ()=>{
-    const sync=()=>{S.aDep=$('#aDep').checked;S.aArr=$('#aArr').checked;S.aArrMin=+$('#aArrMin').value;save()};
-    ['#aDep','#aArr','#aArrMin'].forEach(s=>$(s).onchange=sync);
+    const sync=()=>{S.aBrief=$('#aBrief').checked;S.aDep=$('#aDep').checked;S.aArr=$('#aArr').checked;S.aArrMin=+$('#aArrMin').value;save()};
+    ['#aBrief','#aDep','#aArr','#aArrMin'].forEach(s=>$(s).onchange=sync);
     for(const b of document.querySelectorAll('[data-snd]'))b.onclick=()=>{S.snd=b.dataset.snd;save();document.querySelectorAll('[data-snd]').forEach(x=>x.setAttribute('aria-pressed',x===b));playSound(S.snd)};
-    $('#aOk').onclick=async()=>{sync();playSound(S.snd);if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+    $('#aOk').onclick=async()=>{sync();
+      if(NATIVE){let n;try{n=await nativeSchedule(t)}catch(e){n=-3}closeSheet();toast(n>0?`알림 ${n}개를 예약했어요. 앱을 닫아도 울려요`:n===0?'알릴 시각이 이미 지났어요':n===-1?'알림 권한이 꺼져 있어요. 휴대폰 설정에서 켜 주세요':'알림을 예약하지 못했어요');return}
+      playSound(S.snd);if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
       const n=scheduleAlerts(t);closeSheet();toast(n?`알림 ${n}개를 켰어요. 이 화면을 열어 두세요`:'알릴 시각이 이미 지났거나 24시간보다 멀어요. 캘린더에 추가해 주세요')};
-    $('#aIcs').onclick=()=>{sync();const blob=new Blob([icsFor(t)],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ktx-${S.date}-${t.nos[0]}.ics`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('캘린더 파일을 받았어요. 열어서 추가해 주세요')};
+    $('#aIcs').onclick=async()=>{sync();if(NATIVE){try{if(await nativeCalendar(t)){closeSheet();return}}catch(e){}toast('캘린더를 열지 못했어요');return}const blob=new Blob([icsFor(t)],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ktx-${S.date}-${t.nos[0]}.ics`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('캘린더 파일을 받았어요. 열어서 추가해 주세요')};
   });
 }
 /* 설정 · 온보딩 · 선호도 */
@@ -816,12 +846,13 @@ function pWeather(t){
 }
 async function loadWeather(st,at){
   const box=$('#wxBox');if(!box)return;const head=b=>`<div class="sechead" style="margin-bottom:6px"><h2 class="ilab">${ICU}${S.arr}역 도착 날씨</h2>${b||''}</div>`;
-  let j=null;try{const r=await fetch(`/api/weather?lat=${st.lat}&lon=${st.lon}&at=${at}`);j=await r.json()}catch(e){}
+  let j=null;try{const r=await fetch(BASE+`/api/weather?lat=${st.lat}&lon=${st.lon}&at=${at}`);j=await r.json()}catch(e){}
   if(!$('#wxBox'))return;
   if(!j||j.error){box.innerHTML=head(badge('todo'))+'<div class="empty"><b>날씨를 불러오지 못했어요</b>배포된 사이트에서 기상청 예보를 불러와요. 햇빛 계산에는 영향이 없어요.</div>';return}
   if(j.status==='out_of_range'){box.innerHTML=head(badge('todo'))+'<div class="empty"><b>아직 예보가 없는 날짜예요</b>기상청 단기예보는 약 3일 뒤까지 나와요. 가까워지면 다시 확인해 주세요.</div>';return}
   if(j.status==='past'){box.innerHTML='';return}
   const [msg,fg,bg]=UMB[j.umbrella],bits=[j.pty?PTY[j.pty]:(j.sky?SKYN[j.sky]:''),j.pop!=null?`강수확률 ${j.pop}%`:'',j.rain?`강수량 ${j.rain}`:'',j.temp!=null?`${j.temp}°C`:''].filter(Boolean).join(' · ');
+  lastWx={date:S.date,arr:S.arr,txt:msg+(bits?' · '+bits:'')};
   const f=j.fcst;box.innerHTML=head(badge('ok'))+`<div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:${bg};color:${fg}">${ICU}<div><b style="font-size:17px">${msg}</b><div style="font-size:13px;color:var(--ink);margin-top:2px">${bits}</div></div></div>
   <p class="fine">기상청 ${j.kind} · ${f.slice(4,6)}/${f.slice(6,8)} ${f.slice(8,10)}시 예보 · ${S.arr}역 5km 격자(${j.nx},${j.ny}) 기준이에요. 발표 ${j.base.slice(8,10)}:${j.base.slice(10,12)}</p>`;
 }
@@ -830,7 +861,7 @@ const LINE_NAME={1001:'1호선',1002:'2호선',1003:'3호선',1004:'4호선',100
 const arrMs=t=>dObj(S.date).getTime()-9*3600e3+t.a*60000;
 async function seoulLive(t,walk){
   const box=$('#swLive');if(!box)return;
-  try{const j=await (await fetch('/api/subway?station='+encodeURIComponent(S.arr))).json();if(!Array.isArray(j.trains))throw 0;
+  try{const j=await (await fetch(BASE+'/api/subway?station='+encodeURIComponent(S.arr))).json();if(!Array.isArray(j.trains))throw 0;
     const base=Date.parse(j.fetchedAt)||Date.now(),day0=dObj(S.date).getTime()-9*3600e3;
     const rows=j.trains.map(x=>({ln:LINE_NAME[x.subwayId]||'',dir:x.headTo+'행'+(x.express?' · 급행':''),m:Math.round((base+x.etaSec*1000-day0)/60000)}));
     if(!$('#swLive'))return;box.outerHTML=pSubwayRows(t,{rows,src:'ok',walk,note:'서울시 실시간 도착정보예요. “○번째 전역”은 정거장당 약 2분으로 환산한 예상이에요.'});
@@ -893,7 +924,7 @@ function forDate(ds){
 $('#gear').onclick=()=>{fromApp=true;go('settings')};
 if(!S.onb)setTimeout(onboarding,0);
 show();
-const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
+const J=u=>fetch((NATIVE?BASE+'/':'')+u).then(r=>r.json()).catch(()=>null);
 J('data/timetables.json').then(async ix=>{
   const load=vs=>Promise.all((vs||[]).map(async v=>({from:v.from,data:await J(v.file)}))).then(a=>a.filter(v=>v.data));
   const [tv,dv,dj,d1,bs]=await Promise.all([load(ix&&ix.ktx),load(ix&&ix.daegyeong),J('data/subway_daejeon.json'),J('data/subway_daegu1.json'),J('data/subway_busan.json')]);

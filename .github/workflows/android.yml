@@ -1,0 +1,69 @@
+name: 안드로이드 APK 빌드
+
+# main에 index.html이나 mobile/이 바뀌면 APK를 만들어
+# "android-latest" 릴리스에 올린다. 폰 브라우저에서 바로 받아 설치할 수 있다.
+# PR에서는 빌드만 확인하고(파일은 Actions 결과물로) 릴리스에는 올리지 않는다.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'mobile/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['index.html', 'mobile/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - run: npm ci
+
+      - name: 웹 화면 복사 + 플러그인 동기화
+        run: npm run sync
+
+      - name: APK 빌드
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: 릴리스에 올리기
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk trainseat.apk
+          notes="빌드 #${{ github.run_number }} · $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') · ${GITHUB_SHA::7}
+
+          폰에서 trainseat.apk를 받아 설치하세요. 처음 한 번은 '출처를 알 수 없는 앱 설치'를 허용해야 해요.
+          시험용 디버그 빌드예요(플레이스토어용 아님)."
+          gh release view android-latest >/dev/null 2>&1 || \
+            gh release create android-latest --title "안드로이드 앱 (최신 시험판)" --notes "$notes" --prerelease
+          gh release edit android-latest --notes "$notes"
+          gh release upload android-latest trainseat.apk --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trainseat-apk
+          path: mobile/trainseat.apk
