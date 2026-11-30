@@ -60,3 +60,13 @@ NOAA 태양 위치 + 구간별 진행 방위(bearing), 맑은 날 가정(날씨 
 
 ## 8. 함께 보낼 파일
 `HANDOFF.md`, `index.html`, `data/journeys-20261128.json`, `data/subway_daejeon.json`, `api/subway.js`, `lib/seoul.js`, `reports/기차 탑승 도우미 필수 API.md`, `env_template.txt`(→ `.env`), 테스트 스크립트(`test_subway2.py`, `test_busan.py`). 원본 CSV(대전 시각표, 코레일 역정보)와 사용자 PC의 `test_tago.py`, `build_journeys.py`도 같은 폴더에 둘 것.
+
+## 9. 2026-11-30 업데이트 (Claude.ai에서 작업)
+- **디자인**: 옅은 회색 배경 + 흰 카드, 앰버 강조, IBM Plex Sans KR + Geist Mono, 아이콘(인라인 SVG), 스켈레톤·툴팁·배너·뱃지.
+- **열차 데이터**: TAGO 하루치 대신 `data/ktx-gyeongbu.json`(코레일 KTX 시간표 2026.11.1 기준, 경부선 21역 248편, 운행 요일 포함)을 브라우저에서 읽고, 날짜별 태양 위치(NOAA 근사)와 정차역 사이 방위로 햇빛을 **브라우저에서 계산**(`forDate`). `api/journeys.py`는 남겨뒀지만 화면은 더 이상 부르지 않음.
+- **역 좌표**: 코레일 철도역 CSV. 김천(구미)은 CSV 위도가 0이라 근사값, 수서·동탄·평택지제·서대구는 CSV에 없어 근사값(화면에 표시).
+- **입력**: 날짜(오늘~2주) + 출발 시각 → 그 시각 이후 열차부터 표시. 좌석 화면은 호차 선택 → 좌석표 → 좌석 순서.
+- **좌석 좌우**: 코레일 좌석배치도 해석으로 하행 A·B=왼쪽 창으로 변경(`SEAT`). 탑승 검증 전이라 '참고' + 결과 화면 배너.
+- **결과 화면**: 하늘 장면(작게 시작 → 3.2초 자동 재생 → 기차를 끌면 커지며 시각별 상세). 구간표·지하철 시간표는 접기(details).
+- **지하철**: 서울권 5역은 `/api/subway` 실시간(도착 20분 전~5분 후에만), 대전 1호선·대경선·대구 1호선(동대구)·부산 1호선(부산)·3호선(구포)은 `data/` 시각표. `api/daegu.js`는 대구교통공사 열차시각 API(키 없음) 서버 함수 — 아직 화면에서 안 씀.
+- **데이터 재생성**: `python3 tools/build_timetables.py` (원본은 `tools/raw/`). 대구 원본 `daegu_dongdaegu.json`은 브라우저 응답을 옮겨 적은 것이라 `api/daegu.js`로 다시 받아 대조 권장.
