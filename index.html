@@ -4,271 +4,212 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>기차 탑승 도우미</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
 <style>
-/* 디자인: Golden Hour × Solar Observatory (trainseat-info-design-handoff.md)
-   - 아이보리 바탕 + 흰 카드, 햇빛은 골드/앰버, 하늘·구름은 옅은 블루·그레이
-   - 숫자·시각은 Geist Mono, 한국어 UI는 Pretendard
-   - 글로우·그라데이션은 결과 히어로와 첫 화면 빛 그래픽에만 */
+/* VOICE: 짧고 친절한 안내 문구, 버튼은 누르면 무엇이 되는지 말한다
+   IDEA: 정돈된 개인용 여행 데이터 대시보드 — 흰 캔버스, 1px 테두리, 숫자가 주인공
+   PICTURE: 결과의 햇빛 띠와 큰 숫자(내 창 직사광선 분), 호차 띠 위의 내 위치
+   COLOUR and TYPE: 흰 바탕·회색 테두리·검정 CTA, 파랑은 선택 상태에만, 노랑은 햇빛에만 / Inter + Geist Mono(시각·좌석)
+   LAYOUT: 한 화면에 한 가지 일. 상단 단계 표시, 하단 고정 버튼, 화면 전환은 옆으로 넘김 */
 :root{color-scheme:light dark;
---bg:light-dark(#F8F5EF,#14120F);--card:light-dark(#FFFFFF,#1D1A16);--surface:light-dark(#F2EEE6,#25221D);
---border:light-dark(#E8E3DA,#312C26);--border2:light-dark(#D9D2C6,#433D35);
---ink:light-dark(#242323,#F3EFE8);--mute:light-dark(#77736D,#A9A39A);--faint:light-dark(#A29C93,#706A62);
---sun:#F2B84B;--gold:#E98B3D;--sunset:#D96C43;--sunsoft:light-dark(#FCEFD3,#3A2E17);
---accent:light-dark(#B4561C,#F2A65E);--accentsoft:light-dark(#FDF1E4,#2F2218);
---sky:#BFD9E8;--cloud:#AEB8C1;--rain:#6E91B2;
---shade:light-dark(#ECE7DE,#2B2722);--night:light-dark(#4A4640,#0A0908);
---cta:light-dark(#242323,#F3EFE8);--ctaink:light-dark(#FFFFFF,#14120F);
---ok:light-dark(#2F7D4F,#6FCF97);--oksoft:light-dark(#EAF5EE,#15281C);
---warn:light-dark(#B4561C,#F2A65E);--warnsoft:light-dark(#FDF1E4,#2F2218);
---ref:light-dark(#3F6E95,#8DB8DA);--refsoft:light-dark(#EAF2F8,#16222D);
---blue:var(--accent);--bluesoft:var(--accentsoft);
---shadow:0 1px 2px light-dark(rgba(36,35,35,.05),rgba(0,0,0,.3)),0 8px 24px -12px light-dark(rgba(36,35,35,.12),rgba(0,0,0,.5));
---r:16px;--r-sm:10px;
---sans:"Pretendard Variable",Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+--bg:light-dark(#F5F5F4,#131313);--card:light-dark(#FFFFFF,#1B1B1B);--surface:light-dark(#EDEDEC,#1F1F1F);--border:light-dark(#E4E4E2,#2C2C2C);--border2:light-dark(#D4D4D1,#3A3A3A);
+--ink:light-dark(#242323,#EFEAE1);--mute:light-dark(#6B6761,#ADA699);--faint:light-dark(#9A948A,#7A7468);
+--blue:light-dark(#B5541F,#F0A06A);--bluesoft:light-dark(#FFF1E3,#3A2414);--cta:light-dark(#242323,#F5EFE6);--ctaink:light-dark(#FFFFFF,#14120F);
+--ok:light-dark(#2F6B4F,#7CCB9F);--oksoft:light-dark(#EAF4EE,#14261C);--warn:light-dark(#8A5A12,#F2B84B);--warnsoft:light-dark(#FFF4E0,#33260F);
+--sun:#F2B84B;--sunsoft:light-dark(#FCE7B8,#4A3A14);--shade:light-dark(#E4E4E2,#292929);--night:#1E2547;
 --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all}
-button{font:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}h1[tabindex]:focus{outline:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-.mono{font-family:var(--mono)}
-
-/* 상단 */
-.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px 20px 12px}
+.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);padding:10px 20px 12px}
 .bar1{display:flex;align-items:center;gap:8px;height:40px}
-.back{width:40px;height:40px;margin-left:-10px;border:0;background:none;color:var(--ink);border-radius:10px;display:grid;place-items:center}
+.back{width:40px;height:40px;margin-left:-10px;border:0;background:none;color:var(--ink);border-radius:8px;display:grid;place-items:center}
 .back[hidden]{visibility:hidden;display:grid}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-0.2px}
-.brand .sunmark{width:18px;height:18px;border-radius:99px;background:radial-gradient(circle at 50% 50%,var(--sun) 0 45%,transparent 47%),conic-gradient(from 0deg,var(--gold) 0 8%,transparent 8% 17%,var(--gold) 17% 25%,transparent 25% 33%,var(--gold) 33% 42%,transparent 42% 50%,var(--gold) 50% 58%,transparent 58% 67%,var(--gold) 67% 75%,transparent 75% 83%,var(--gold) 83% 92%,transparent 92%);-webkit-mask:radial-gradient(circle,#000 0 70%,transparent 71%);mask:radial-gradient(circle,#000 0 70%,transparent 71%)}
+.brand{font-weight:700;font-size:15px;letter-spacing:-0.2px}
 .steptxt{margin-left:auto;font:500 12px var(--mono);color:var(--mute)}
 .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
 .progress i{height:3px;border-radius:99px;background:var(--border)}
-.progress i.on{background:linear-gradient(90deg,var(--sun),var(--gold))}
-
-/* 화면 */
+.progress i.on{background:var(--ink)}
 .screens{position:relative;flex:1;overflow:hidden}
-.screen{padding:20px 20px 128px;display:none}
+.screen{padding:24px 20px 120px;display:none}
 .screen.on{display:block}
 @media (prefers-reduced-motion:no-preference){.screen.on{animation:in .28s ease-out}.screen.on.rev{animation-name:inrev}}
 @keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes inrev{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
-.kicker{font:500 12px var(--mono);color:var(--accent);margin:0 0 6px;letter-spacing:.04em;text-transform:uppercase}
-h1{margin:0;font-size:26px;line-height:1.28;font-weight:700;letter-spacing:-0.6px;text-wrap:balance}
+.kicker{font:500 12px var(--mono);color:var(--mute);margin:0 0 6px;letter-spacing:.02em}
+h1{margin:0;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-0.6px;text-wrap:balance}
 .lede{margin:8px 0 0;color:var(--mute);font-size:15px}
-h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.3px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
-
-/* 1. 여정 */
-.lightart{position:relative;height:132px;margin:-4px 0 20px;border-radius:var(--r);overflow:hidden;background:linear-gradient(180deg,light-dark(#FFF6E3,#2A2117) 0%,light-dark(#FBE7C2,#3A2A17) 100%);border:1px solid var(--border)}
-.lightart::before{content:"";position:absolute;inset:-40% -10% auto auto;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--sun) 85%,transparent) 0 18%,color-mix(in srgb,var(--gold) 35%,transparent) 40%,transparent 70%)}
-.lightart .beam{position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 46px,color-mix(in srgb,#fff 40%,transparent) 46px 70px,transparent 70px 112px);-webkit-mask:linear-gradient(90deg,transparent 10%,#000 70%);mask:linear-gradient(90deg,transparent 10%,#000 70%);opacity:.55}
-.lightart .wins{position:absolute;left:16px;right:16px;bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.lightart .wins i{height:44px;border-radius:12px 12px 8px 8px;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--card) 35%,transparent)}
-.lightart .wins i.lit{background:linear-gradient(160deg,color-mix(in srgb,var(--sun) 70%,transparent),color-mix(in srgb,var(--gold) 30%,transparent));border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
-@media (prefers-reduced-motion:no-preference){.lightart .beam{animation:beam 1.2s ease-out both}@keyframes beam{from{opacity:0;transform:translateX(-24px)}}}
-.form{margin-top:20px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
-.field{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:var(--card);color:var(--ink);text-align:start;min-height:68px}
+h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-0.2px}
+.form{margin-top:24px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.field{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:var(--card);color:var(--ink);text-align:start;min-height:64px}
 .field+.field,.field+.fieldrow,.fieldrow+.field{border-top:1px solid var(--border)}
-.field small{display:block;font-size:12px;color:var(--mute)}.field b{font-size:19px;font-weight:700;letter-spacing:-0.3px}
+.field small{display:block;font-size:12px;color:var(--mute)}.field b{font-size:18px;font-weight:600}
 .field .chev{margin-left:auto;color:var(--faint)}
-.fieldrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch}
+.fieldrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;background:var(--card)}
+.daterow .field{min-width:0}.daterow .chev{display:none}.daterow .field b{white-space:nowrap}
 .fieldrow .field{border:0}
-.fieldrow .field:last-child{justify-content:flex-end;text-align:end}
-.swap{width:44px;align-self:center;height:44px;border-radius:99px;border:1px solid var(--border);background:var(--bg);color:var(--accent);font-size:18px}
+.swap{width:44px;align-self:center;height:44px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:18px}
 .help{font-size:13px;color:var(--mute);margin:10px 2px 0}
 .sec{margin-top:28px}
-.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
 .link{border:0;background:none;color:var(--mute);font-size:13px;padding:8px;margin:-8px;text-decoration:underline;text-underline-offset:3px}
 .recent{display:grid;gap:8px}
-.ritem{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--ink);text-align:start;width:100%}
-.ritem b{font-weight:700}.ritem small{display:block;color:var(--mute);font-size:13px}
+.ritem{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--ink);text-align:start;width:100%}
+.ritem b{font-weight:600}.ritem small{display:block;color:var(--mute);font-size:13px}
 .ritem .mono{font:500 14px var(--mono);margin-left:auto;color:var(--mute)}
-.empty{border:1px dashed var(--border2);border-radius:var(--r-sm);padding:16px;color:var(--mute);font-size:14px;background:color-mix(in srgb,var(--card) 50%,transparent)}
-.empty b{display:block;color:var(--ink);font-weight:700;margin-bottom:2px}
-
-/* 2. 열차 */
-.summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-sm);margin-top:16px;font-size:14px;background:var(--card)}
-.summary .mono{font:600 14px var(--mono)}
-.summary .sp{margin-left:auto}
-.toggle{display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:12px;margin:20px 0 12px}
-.toggle button{flex:1;border:0;background:none;color:var(--mute);border-radius:9px;min-height:38px;padding:0 8px;font-size:14px;white-space:nowrap}
-.toggle button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:var(--shadow)}
-.trains{display:grid;gap:10px}
-.train{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:var(--r);background:var(--card);color:var(--ink);text-align:start;width:100%;transition:border-color .15s,box-shadow .15s}
-.train .t{font:600 22px var(--mono);letter-spacing:-0.8px}
-.train .ln{height:2px;background:var(--border2);position:relative;border-radius:2px}
-.train .ln i{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:99px;background:var(--card);border:1.5px solid var(--faint)}
-.train .ln i.end{background:var(--ink);border-color:var(--ink)}
+.empty{border:1px dashed var(--border2);border-radius:12px;padding:16px;color:var(--mute);font-size:14px}
+.empty b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+.toggle{display:flex;gap:4px;padding:4px;background:var(--surface);border-radius:10px;margin:20px 0 12px;overflow-x:auto}
+.toggle button{flex:1;border:0;background:none;color:var(--mute);border-radius:7px;min-height:36px;padding:0 12px;font-size:14px;white-space:nowrap}
+.toggle button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--border)}
+.trains{display:grid;gap:8px}
+.train{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--ink);text-align:start;width:100%}
+.train .t{font:600 20px var(--mono);letter-spacing:-0.5px}
+.train .ln{height:1px;background:var(--border2);position:relative}
+.train .ln::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;border-left:6px solid var(--border2)}
 .train .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;color:var(--mute)}
-.train[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(180deg,var(--accentsoft),var(--card) 70%);box-shadow:0 0 0 1px var(--gold),var(--shadow)}
-.train[aria-pressed=true] .ln{background:linear-gradient(90deg,var(--sun),var(--gold))}
-.train[aria-pressed=true] .ln i.end{background:var(--gold);border-color:var(--gold)}
-.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;border:1px solid var(--border);color:var(--ink);background:var(--card);white-space:nowrap}
-.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.train[aria-pressed=true]{border-color:var(--blue);background:var(--bluesoft);box-shadow:0 0 0 1px var(--blue)}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:500;padding:1px 8px;border-radius:6px;border:1px solid var(--border);color:var(--ink);background:var(--bg);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .badge::before{content:"";width:6px;height:6px;border-radius:99px;background:currentColor}
-.b-ok{color:var(--ok);background:var(--oksoft)}.b-ref{color:var(--ref);background:var(--refsoft)}.b-est{color:var(--warn);background:var(--warnsoft)}.b-todo{color:var(--mute);background:var(--surface)}
-.demo{display:inline-flex;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px dashed var(--warn);color:var(--warn);white-space:nowrap}
-
-/* 3. 좌석 */
-.label{font-size:13px;color:var(--mute);margin:22px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.label>span:first-child{font-weight:600;color:var(--ink)}
+.b-ok{color:var(--ok);background:var(--oksoft)}.b-ref{color:var(--blue);background:var(--bluesoft)}.b-est{color:var(--warn);background:var(--warnsoft)}.b-todo{color:var(--mute);background:var(--surface)}
+.demo{display:inline-flex;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px dashed var(--warn);color:var(--warn);white-space:nowrap}
+.summary{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;margin-top:16px;font-size:14px}
+.summary .mono{font:500 14px var(--mono)}
+.summary .sp{margin-left:auto}
+.label{font-size:13px;color:var(--mute);margin:20px 0 8px;display:flex;justify-content:space-between;align-items:center}
 .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;padding:1px}
 .chips.cols{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
-.chip{min-height:44px;padding:0 6px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:14px}
-.chip[aria-pressed=true]{border-color:var(--ink);color:var(--ctaink);background:var(--ink);font-weight:700}
-.seatwrap{border:1px solid var(--border);border-radius:var(--r);padding:16px 8px 18px;position:relative;background:var(--card);box-shadow:var(--shadow)}
-.dir{display:flex;align-items:center;justify-content:center;gap:8px;font:600 12px var(--mono);color:var(--accent);margin-bottom:12px}
+.chip{min-height:44px;padding:0 6px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--blue);color:var(--blue);background:var(--bluesoft);font-weight:600;box-shadow:0 0 0 1px var(--blue)}
+.cmpbars{display:grid;background:var(--card);gap:8px;border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.cb{display:grid;grid-template-columns:7.5em 1fr 3.5em;align-items:center;gap:10px;font-size:13px}
+.cb .track{height:8px;border-radius:99px;background:var(--shade);overflow:hidden}
+.cb .track i{display:block;height:100%;background:var(--sun);border-radius:99px}
+.cb .v{font:500 13px var(--mono);text-align:end}
+.cb.me{font-weight:600}
+.seatwrap{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 8px;margin-top:8px;position:relative}
+.dir{display:flex;align-items:center;justify-content:center;gap:8px;font:500 12px var(--mono);color:var(--blue);margin-bottom:10px}
 .dir svg{display:block}
-.map{display:grid;justify-content:center;gap:7px}
-.mr{display:grid;grid-template-columns:20px 46px 46px 28px 46px 46px;gap:7px;align-items:center}
+.map{display:grid;justify-content:center;gap:6px}
+.mr{display:grid;grid-template-columns:20px 44px 44px 30px 44px 44px;gap:6px;align-items:center}
 .mr span{font:500 11px var(--mono);color:var(--faint);text-align:center}
-.mr .win{color:var(--ref);font-weight:600}
-.st{height:44px;border-radius:10px 10px 6px 6px;border:1px solid var(--border2);background:var(--bg);color:var(--mute);font:500 12px var(--mono);transition:transform .12s,background .12s}
-.st.win{background:light-dark(#F3F8FB,#1A232A)}
-.mr .st.win:nth-child(2){border-left:4px solid var(--sky)}.mr .st.win:nth-child(6){border-right:4px solid var(--sky)}
-.st[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--ctaink);font-weight:700;box-shadow:0 0 0 3px var(--sun)}
-.mr .st[aria-pressed=true].win:nth-child(2){border-left-color:var(--sun)}.mr .st[aria-pressed=true].win:nth-child(6){border-right-color:var(--sun)}
-@media (prefers-reduced-motion:no-preference){.st[aria-pressed=true]{animation:pop .2s ease-out}@keyframes pop{50%{transform:scale(1.08)}}}
+.mr .win{color:var(--mute)}
+.st{height:40px;border-radius:8px 8px 5px 5px;border:1px solid var(--border2);background:var(--card);color:var(--faint);font:500 11px var(--mono)}
+.st[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .sides{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 10px;margin-bottom:6px}
-.seatkey{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12px;color:var(--mute);margin-top:14px}
-.seatkey span{display:flex;align-items:center;gap:6px}
-.seatkey i{width:14px;height:14px;border-radius:4px;border:1px solid var(--border2);background:var(--bg)}
-.seatkey i.w{border-left:4px solid var(--sky);background:light-dark(#F3F8FB,#1A232A)}.seatkey i.me{background:var(--ink);border-color:var(--ink);box-shadow:0 0 0 2px var(--sun)}
-.coach{position:absolute;left:12px;right:12px;top:44px;z-index:3;background:var(--cta);color:var(--ctaink);border-radius:var(--r-sm);padding:14px 16px;font-size:14px}
+.coach{position:absolute;left:12px;right:12px;top:44px;z-index:3;background:var(--cta);color:var(--ctaink);border-radius:12px;padding:14px 16px;font-size:14px}
 .coach::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--cta)}
-.coach button{margin-top:10px;border:0;background:var(--ctaink);color:var(--cta);border-radius:8px;min-height:36px;padding:0 14px;font-weight:700}
-.cmpbars{display:grid;gap:10px;border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;background:var(--card)}
-.cb .v{white-space:nowrap}
-.cb{display:grid;grid-template-columns:minmax(7.5em,auto) 1fr auto;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
-.cb .track{height:10px;border-radius:99px;background:var(--shade);overflow:hidden}
-.cb .track i{display:block;height:100%;background:color-mix(in srgb,var(--sun) 55%,var(--shade));border-radius:99px}
-.cb .v{font:600 13px var(--mono);text-align:end;color:var(--ink)}
-.cb.me{color:var(--ink);font-weight:700}.cb.me .track i{background:linear-gradient(90deg,var(--sun),var(--gold))}
-.cb.me span:first-child::after{content:" · 내 자리";color:var(--accent)}
-
-/* 하단 고정 */
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:9;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
-.foot .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.coach button{margin-top:10px;border:0;background:var(--ctaink);color:var(--cta);border-radius:8px;min-height:36px;padding:0 14px;font-weight:600}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--bg);border-top:1px solid var(--border);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.foot .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .foot .sel{font-size:13px;color:var(--mute);line-height:1.35}.foot .sel b{display:block;color:var(--ink);font:600 15px var(--mono)}
-.cta{flex:1;border:0;border-radius:12px;background:var(--cta);color:var(--ctaink);min-height:52px;font-size:16px;font-weight:700}
+.cta{flex:1;border:0;border-radius:8px;background:var(--cta);color:var(--ctaink);min-height:50px;font-size:16px;font-weight:600}
 .cta:disabled{background:var(--shade);color:var(--faint);cursor:not-allowed}
 .foot .sel+.cta{flex:0 0 auto;padding:0 20px;margin-left:auto}
-.cta2{flex:0 0 auto;border:1px solid var(--border2);border-radius:12px;background:var(--card);color:var(--ink);min-height:52px;padding:0 16px;font-size:15px;font-weight:600}
+.cta2{flex:0 0 auto;border:1px solid var(--border2);border-radius:8px;background:var(--bg);color:var(--ink);min-height:50px;padding:0 16px;font-size:15px;font-weight:500}
 .cta.done{background:var(--oksoft);color:var(--ok)}
-
-/* 4. 결과 */
-.ticket{display:grid;gap:0;padding:0;overflow:hidden;margin-top:16px}
-.rhero{position:relative;padding:18px 18px 20px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--sun) 32%,transparent) 0%,color-mix(in srgb,var(--gold) 10%,transparent) 45%,transparent 70%),var(--card)}
-.rhero .lbl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute);font-weight:600}
-.rhero .num{display:flex;align-items:baseline;gap:6px;margin-top:4px;font:600 64px/1 var(--mono);letter-spacing:-3px;color:var(--ink)}
-.rhero .num small{font:600 20px var(--sans);letter-spacing:0;color:var(--mute)}
-.rhero .of{font:500 13px var(--mono);color:var(--mute);margin-top:6px}
-.rhero .meter{height:6px;border-radius:99px;background:var(--shade);margin-top:8px;overflow:hidden}
-.rhero .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--gold),var(--sunset));border-radius:99px;transform-origin:left}
-@media (prefers-reduced-motion:no-preference){.rhero .meter i{animation:grow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes grow{from{transform:scaleX(0)}}}
-.rhero p{margin:12px 0 0;font-size:15px}
-.rhero p b{background:var(--sunsoft);padding:0 3px;border-radius:4px;font-weight:700}
-.rhero p.sub{margin-top:4px;color:var(--mute);font-size:14px}
-.trip{border-top:1px dashed var(--border2);padding:14px 18px 16px;display:grid;gap:12px}
-.trip .row{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:12px}
-.trip .row>div{display:grid}
-.trip small{font-size:12px;color:var(--mute)}
-.trip .tm{font:600 22px var(--mono);letter-spacing:-1px;line-height:1.1}
-.trip .mid{text-align:center;font:500 12px var(--mono);color:var(--mute);padding-bottom:4px}
-.trip .mid i{display:block;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--border2),var(--sun),var(--border2));margin:6px 0}
-.trip .info{display:flex;flex-wrap:wrap;gap:6px}
-.trip .info span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--surface);color:var(--ink)}
-.trip .info span b{font-family:var(--mono);font-weight:600}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}h1[tabindex]:focus{outline:none}
+button{font:inherit;cursor:pointer}
+/* 결과 */
+.ticket{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;display:grid;gap:12px}
+.ticket .row{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:12px}
+.ticket .row>div{display:grid}
+.ticket small{font-size:12px;color:var(--mute)}
+.ticket .tm{font:600 28px var(--mono);letter-spacing:-1px;line-height:1.1}
+.ticket .mid{text-align:center;font:500 12px var(--mono);color:var(--mute);padding-bottom:4px}
+.ticket .mid i{display:block;height:1px;background:var(--border2);margin:6px 0}
+.ticket .info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px dashed var(--border2);padding-top:12px}
+.ticket .info b{display:block;font-size:14px;font-weight:600}
 .tabs[hidden]{display:none}
-.panel{padding-top:0}
-.block{margin-top:14px;padding:18px}
-.block .sechead{margin-bottom:12px}
-.block h2{font-size:16px}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin:20px -20px 0;padding:0 20px;gap:4px;overflow-x:auto;position:sticky;top:73px;background:var(--bg);z-index:5}
+.tabs button{border:0;background:none;color:var(--mute);padding:12px 10px;font-size:15px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;min-height:46px}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.panel{padding-top:20px}
 .hero{display:grid;gap:2px}
-.hero .num{font:600 44px var(--mono);letter-spacing:-2px;line-height:1}
-.hero .num small{font:600 18px var(--sans);letter-spacing:0;margin-left:4px;color:var(--mute)}
+.hero .num{font:600 48px var(--mono);letter-spacing:-2px;line-height:1}
+.hero .num small{font:500 18px "IBM Plex Sans KR",system-ui,sans-serif;letter-spacing:0;margin-left:4px;color:var(--mute)}
 .hero p{margin:6px 0 0;font-size:15px}
-.hero p b{font-weight:700}
-.top2{display:flex;justify-content:space-between;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--mute)}
-.src-wrap{padding:14px 18px}
-.src-wrap>summary{font-size:14px;color:var(--ink);font-weight:700}
-.src-wrap .src{margin-top:6px}
-.lane{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:center}
-.lane+.lane{margin-top:6px}
-.lane>em{font:600 11px var(--sans);font-style:normal;color:var(--mute)}
-.sunbar{position:relative;display:flex;height:40px;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
-.sunbar i,.sunbar button{display:block;height:100%;border:0;padding:0;margin:0}
-.sunbar button{position:relative}
-.sunbar button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink);z-index:1}
-@media (prefers-reduced-motion:no-preference){.sunbar.reveal{animation:reveal .7s cubic-bezier(.2,.7,.2,1) both}@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}}
-.k-direct{background:linear-gradient(180deg,var(--sun),color-mix(in srgb,var(--sun) 75%,var(--gold)))}
-.k-weak{background:var(--sunsoft);background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--sun) 40%,transparent) 5px 7px)}
-.k-shade{background:var(--shade)}.k-night{background:var(--night)}
-.tickline{position:absolute;top:0;bottom:0;width:2px;background:var(--card);pointer-events:none;z-index:2}
-.wbar{height:28px;border-radius:8px;border:1px dashed var(--border2);display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--mute);background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--cloud) 18%,transparent) 6px 8px)}
-.ticks{position:relative;height:38px;font-size:12px;color:var(--mute);margin-left:44px}
+.hero p b{background:var(--sunsoft);padding:0 3px;border-radius:3px;font-weight:600}
+.sunbar{position:relative;display:flex;height:36px;border-radius:8px;overflow:hidden;margin-top:20px;border:1px solid var(--border)}
+.sunbar i{display:block;height:100%}
+.k-direct{background:var(--sun)}.k-weak{background:var(--sunsoft)}.k-shade{background:var(--shade)}.k-night{background:var(--night)}
+.tickline{position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
+.ticks{position:relative;height:38px;font-size:12px;color:var(--mute)}
 .ticks span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.3}
 .ticks span:first-child{transform:none;text-align:start}.ticks span:last-child{transform:translateX(-100%);text-align:end}
 .ticks em{font:500 11px var(--mono);font-style:normal;display:block}
-.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:4px}
-.legend span{display:flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--border)}
-.detail{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--surface);display:grid;gap:2px;font-size:14px}
-.detail .t{font:600 15px var(--mono)}
-.detail small{color:var(--mute);font-size:13px}
-.callout{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--accentsoft);font-size:14px;border:1px solid color-mix(in srgb,var(--gold) 25%,transparent)}
-.callout b{font-weight:700}
-.more{margin-top:12px}
-.more summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0;list-style:none}
-.more summary::-webkit-details-marker{display:none}
-.more summary::before{content:"＋ ";color:var(--accent)}.more[open] summary::before{content:"－ "}
-.rows{display:grid;margin-top:8px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:2px}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1px solid var(--border)}
+.callout{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--surface);font-size:14px}
+.callout b{font-weight:600}
+.rows{display:grid;margin-top:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .rows>div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;font-size:14px}
 .rows>div+div{border-top:1px solid var(--border)}
 .rows .mono{font:600 14px var(--mono);white-space:nowrap}
 .rows small{display:block;color:var(--mute);font-size:12px}
-.src{display:grid;gap:0}
-.src>div{display:grid;grid-template-columns:5.5em 1fr auto;gap:10px;align-items:center;padding:10px 0;font-size:13px}
-.src>div+div{border-top:1px solid var(--border)}
-.src b{font-weight:700}.src span{color:var(--mute)}
 .fine{font-size:12px;color:var(--mute);margin:12px 0 0}
 .cars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin:16px 0 6px}
 .cars span{height:28px;border-radius:5px;border:1px solid var(--border);font:500 10px var(--mono);color:var(--faint);display:flex;align-items:center;justify-content:center}
 .cars span.hot{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.cars span.me{box-shadow:0 0 0 2px var(--gold);color:var(--accent);font-weight:600}
+.cars span.me{box-shadow:0 0 0 2px var(--blue);color:var(--blue);font-weight:600}
 .cars span.hot.me{color:var(--bg)}
-.ghost{width:100%;margin-top:20px;border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:10px;min-height:46px;font-weight:600}
-.legendkey{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:16px;font-size:12px;color:var(--mute)}
-
+.ghost{width:100%;margin-top:20px;border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:8px;min-height:46px;font-weight:500}
+.legendkey{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:20px;font-size:12px;color:var(--mute)}
+details.more{margin-top:14px;border:1px solid var(--border);border-radius:12px;background:var(--card)}details.more>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;min-height:44px;box-sizing:border-box}details.more>summary::-webkit-details-marker{display:none}details.more>summary::after{content:'+';font:500 18px var(--mono);color:var(--mute)}details.more[open]>summary::after{content:'−'}details.more>.in{padding:0 14px 14px}details.more .rows{margin-top:0}
+.ic{flex:none;vertical-align:-3px}.field .ic{color:var(--mute);margin-right:2px}.ilab{display:inline-flex;align-items:center;gap:6px}
+.skel{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:16px;display:grid;gap:10px}.skel i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface) 0%,var(--border) 50%,var(--surface) 100%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+.tip{position:relative;display:inline-flex}.tip>button{width:22px;height:22px;border-radius:50%;border:1px solid var(--border2);background:var(--card);color:var(--mute);font:600 12px var(--mono);display:grid;place-items:center;padding:0}
+.tip>span{position:absolute;right:-6px;top:30px;width:240px;z-index:6;background:var(--cta);color:var(--ctaink);font-size:12px;line-height:1.55;padding:10px 12px;border-radius:10px;opacity:0;transform:translateY(-4px);pointer-events:none;transition:.15s}
+.tip>span::before{content:"";position:absolute;top:-5px;right:12px;border:5px solid transparent;border-top:0;border-bottom-color:var(--cta)}
+.tip.on>span,.tip:hover>span,.tip>button:focus-visible+span{opacity:1;transform:none}
+.banner{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px 12px 12px 14px;border-radius:12px;background:var(--warnsoft);color:var(--ink);font-size:13px;line-height:1.5}.banner .ic{color:var(--warn);margin-top:1px}.banner button{margin-left:auto;flex:none;width:28px;height:28px;border:0;background:none;color:var(--mute);font-size:16px;border-radius:6px}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--cta);color:var(--ctaink);font:600 11px var(--mono);margin-left:6px;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.skel i{animation:none}}
+/* 하늘 장면: 작은 띠로 시작 → 기차를 끌면 커짐 */
+.sky{position:relative;height:172px;border-radius:18px 18px 0 0;overflow:hidden;margin-top:20px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:height .7s cubic-bezier(.34,1.35,.64,1)}
+.sky.big{height:min(46vh,380px)}
+.sky .star{position:absolute;border-radius:50%;background:#fff;animation:tw 2.4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.35}to{opacity:1}}
+.sky .sunb{position:absolute;left:74%;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:radial-gradient(circle,#FFF3C4 0%,#F2B84B 60%,#E98B3D 100%)}
+.sky .hud,.sky .inset{opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .3s,transform .3s}
+.sky.big .hud,.sky.big .inset{opacity:1;transform:none}
+.sky .hud{position:absolute;left:16px;top:14px;max-width:calc(100% - 220px);min-width:140px}
+.sky .clk{font:600 clamp(34px,8vw,52px)/1 var(--mono)}
+.sky .chip2{display:inline-block;margin-top:8px;padding:5px 11px;border-radius:12px;font-size:12px;font-weight:600;line-height:1.35}
+.sky .inset{position:absolute;right:12px;top:12px;width:176px;max-width:44%;background:rgba(255,255,255,.92);border:1px solid #E8E3DA;border-radius:12px;padding:8px 10px;color:#242323;box-sizing:border-box}
+.sky .pop{position:absolute;right:12px;top:12px;background:#fff;color:#242323;border:1px solid #F3DDB2;border-radius:14px;padding:6px 12px;text-align:center;box-shadow:0 10px 26px rgba(36,35,35,.18);opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .2s}
+.sky.idle:not(.big) .pop{opacity:1;transform:scale(1);transition:transform .6s cubic-bezier(.34,1.8,.64,1),opacity .3s}
+.sky .trn{position:absolute;bottom:calc(14% + 22px);transform:translateX(-50%);padding:6px;border:0;background:none;cursor:grab;touch-action:none}
+.sky .trn:active{cursor:grabbing}.sky .trn:focus-visible{outline:2px solid #E98B3D;border-radius:10px}
+.sky.idle:not(.big) .trn::after{content:"";position:absolute;inset:-2px;border-radius:14px;border:2px solid rgba(233,139,61,.8);animation:ping 1.6s ease-out infinite}
+@keyframes ping{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.35)}}
+.skyctl{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-top:0;border-radius:0 0 18px 18px;padding:10px 14px;margin-bottom:28px;min-height:44px;font-size:13px}
+.skyctl .msg{flex:1;min-width:0;color:var(--mute)}.skyctl .msg b{color:var(--ink)}
+.skyctl button{flex:none;border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:99px;min-height:32px;padding:0 12px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.sky,.sky *,.sky .trn::after{transition:none!important;animation:none!important}}
 /* 시트·토스트 */
-.scrim{position:fixed;inset:0;background:rgba(20,18,15,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:20px 20px 0 0;max-width:560px;margin:0 auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease-out;max-height:85vh;overflow:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:16px 16px 0 0;max-width:560px;margin:0 auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease-out;max-height:85vh;overflow:auto}
 .sheet:not(.on){visibility:hidden;transition:transform .25s ease-out,visibility 0s .25s}.sheet.on{transform:none}
 .sheet .grab{width:36px;height:4px;border-radius:99px;background:var(--border2);margin:4px auto 14px}
-.sheet h3{margin:0 0 4px;font-size:18px;font-weight:700}
+.sheet h3{margin:0 0 4px;font-size:18px;font-weight:600}
 .sheet .sub{margin:0 0 14px;color:var(--mute);font-size:14px}
 .opts{display:grid;gap:8px}
 .opt{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--ink);text-align:start;width:100%}
 .opt .dot{flex:none;width:18px;height:18px;border-radius:99px;border:1.5px solid var(--border2);margin-top:2px}
-.opt[aria-checked=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:var(--accentsoft)}
-.opt[aria-checked=true] .dot{border:5px solid var(--gold)}
-.opt b{font-weight:700;display:block}.opt small{color:var(--mute);font-size:13px}
+.opt[aria-checked=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.opt[aria-checked=true] .dot{border:5px solid var(--blue)}
+.opt b{font-weight:600;display:block}.opt small{color:var(--mute);font-size:13px}
 .sheet .cta{width:100%;margin-top:16px}
-.toast{position:fixed;left:50%;bottom:100px;z-index:30;transform:translate(-50%,16px);background:var(--cta);color:var(--ctaink);padding:12px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;display:flex;gap:14px;align-items:center;max-width:calc(100% - 40px)}
+.toast{position:fixed;left:50%;bottom:96px;z-index:30;transform:translate(-50%,16px);background:var(--cta);color:var(--ctaink);padding:12px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;display:flex;gap:14px;align-items:center;max-width:calc(100% - 40px)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast span{white-space:nowrap}.toast button{border:0;background:none;color:var(--ctaink);font-weight:700;text-decoration:underline;padding:4px;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.sheet,.toast,.scrim,.train,.st{transition:none}}
-
-/* 데스크톱: 가운데 정렬 컬럼 유지, 여백만 넓게 */
-@media (min-width:768px){
-  .screen{padding:32px 24px 140px}
-  h1{font-size:30px}
-  .lightart{height:160px}
-}
+.toast span{white-space:nowrap}.toast button{border:0;background:none;color:var(--ctaink);font-weight:600;text-decoration:underline;padding:4px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sheet,.toast,.scrim{transition:none}}
 </style>
 </head>
 <body>
@@ -276,7 +217,7 @@ h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.3px}
   <header class="top">
     <div class="bar1">
       <button class="back" id="back" aria-label="이전 단계로" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <span class="brand"><i class="sunmark" aria-hidden="true"></i>기차 탑승 도우미</span><span class="demo" style="margin-left:6px">데모</span>
+      <span class="brand">기차 탑승 도우미</span><span class="demo" style="margin-left:6px">데모</span>
       <span class="steptxt" id="steptxt">1 / 4</span>
     </div>
     <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -284,21 +225,20 @@ h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.3px}
 
   <div class="screens">
     <section class="screen" id="journey" aria-labelledby="h-journey">
-      <div class="lightart" aria-hidden="true"><div class="beam"></div><div class="wins"><i></i><i class="lit"></i><i class="lit"></i><i></i></div></div>
       <p class="kicker">01 · 여정</p>
-      <h1 id="h-journey">이번 기차 여행,<br>햇빛 드는 자리를 확인해 보세요</h1>
-      <p class="lede">역과 날짜, 열차와 좌석을 고르면 내 창에 해가 드는 시간을 보여드려요.</p>
+      <h1 id="h-journey">어디로 가세요?</h1>
+      <p class="lede">역과 날짜만 고르면 예매한 열차를 찾아드려요.</p>
       <div class="form">
         <div class="fieldrow">
-          <button class="field" id="fDep"><span><small>출발역</small><b id="vDep">서울</b></span></button>
+          <button class="field" id="fDep"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span><small>출발역</small><b id="vDep">서울</b></span></button>
           <button class="swap" id="swap" aria-label="출발역과 도착역 바꾸기">⇄</button>
-          <button class="field" id="fArr"><span><small>도착역</small><b id="vArr">부산</b></span></button>
+          <button class="field" id="fArr"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span><small>도착역</small><b id="vArr">부산</b></span></button>
         </div>
-        <button class="field" id="fDate"><span><small>탑승일</small><b>11월 28일 (토)</b></span><span class="chev">›</span></button>
+        <div class="daterow" style="display:grid;grid-template-columns:1.2fr 1fr;border-top:1px solid var(--border)"><button class="field" id="fDate"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><small>탑승일</small><b id="vDate">날짜</b></span><span class="chev">›</span></button><button class="field" id="fTime" style="border-left:1px solid var(--border)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><small>출발 시각</small><b id="vTime">시각</b></span><span class="chev">›</span></button></div>
       </div>
-      <p class="help">데모에는 경부선 4개 역과 11월 28일 실제 KTX 시간표만 들어 있어요.</p>
+      <p class="help">코레일 KTX 시간표(2026.11.1 기준) 경부선 21개 역을 다뤄요. 앞으로 2주 안의 날짜를 고를 수 있어요.</p>
       <div class="sec">
-        <div class="sechead"><h2>내 여정</h2><button class="link" id="clearRecent" hidden>모두 지우기</button></div>
+        <div class="sechead"><h2 class="ilab" id="myTripH"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/></svg>내 여정</h2><button class="link" id="clearRecent" hidden>모두 지우기</button></div>
         <div class="recent" id="recent"></div>
       </div>
     </section>
@@ -306,8 +246,8 @@ h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.3px}
     <section class="screen" id="train" aria-labelledby="h-train">
       <p class="kicker">02 · 열차</p>
       <h1 id="h-train">예매한 열차를 골라주세요</h1>
-      <div class="summary"><span class="mono" id="routeSum">서울 → 부산</span><span class="sp" style="color:var(--mute)">11월 28일 (토)</span></div>
-      <div class="toggle" role="group" aria-label="시간대" id="tf"></div>
+      <div class="summary"><span class="mono" id="routeSum">서울 → 부산</span><span class="sp" style="color:var(--mute)" id="dateSum"></span></div>
+      <div id="tf" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 10px;font-size:13px;color:var(--mute)"></div>
       <div class="trains" id="trains"></div>
     </section>
 
@@ -315,23 +255,22 @@ h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.3px}
       <p class="kicker">03 · 좌석</p>
       <h1 id="h-seat">내 자리를 눌러주세요</h1>
       <div class="summary" id="trainSum"></div>
-      <div class="label"><span>호차</span><span id="carCount"></span></div>
+      <div class="label"><span class="ilab"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="9" rx="3"/><path d="M7 11h2M11 11h2M15 11h2M6 19h12"/></svg>호차</span><span id="carCount"></span></div>
       <div class="chips" id="cars"></div>
-      <div class="label"><span id="mapLabel">좌석</span><span style="display:flex;gap:6px"><span class="demo">배치 예시</span><span class="badge b-todo">좌우 검증 전</span></span></div>
+      <div class="label"><span class="ilab"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>창별 햇빛 (맑은 날 예상)</span><span class="badge b-est">예상</span></div>
+      <div class="cmpbars" id="cmp"></div>
+      <div class="label"><span class="ilab"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v9a2 2 0 0 0 2 2h7M7 13h9l2 6M9 15l-1.5 4"/></svg><span id="mapLabel">좌석</span></span><span class="badge b-todo">좌우 검증 전</span></div>
       <div class="seatwrap" id="seatwrap">
         <div class="dir" id="dir"></div>
-        <div class="sides"><span>← 왼쪽 창</span><span>오른쪽 창 →</span></div>
+        <div class="sides"><span>왼쪽 창</span><span>오른쪽 창</span></div>
         <div class="map" id="map"></div>
-        <div class="seatkey" aria-hidden="true"><span><i class="w"></i>창가</span><span><i></i>통로</span><span><i class="me"></i>내 자리</span></div>
       </div>
-      <div class="label"><span>창별 햇빛 (맑은 날 기준)</span><span class="badge b-est">예상</span></div>
-      <div class="cmpbars" id="cmp"></div>
     </section>
 
     <section class="screen" id="result" aria-labelledby="h-result">
       <p class="kicker">04 · 안내</p>
-      <h1 id="h-result">내 자리의 햇빛</h1>
-      <div class="ticket card" id="ticket"></div>
+      <h1 id="h-result">나의 여정</h1>
+      <div class="ticket" id="ticket" style="margin-top:16px"></div>
       <div class="tabs" role="tablist" id="tabs"></div>
       <div class="panel" id="panel" role="tabpanel"></div>
     </section>
@@ -345,8 +284,10 @@ h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.3px}
 
 <script>
 {
-const NAMES=['서울','대전','동대구','부산'];
-const SEAT={'하행':{left:'CD',right:'AB'},'상행':{left:'AB',right:'CD'}};
+const NAMES=['행신','서울','영등포','수원','광명','수서','동탄','평택지제','천안아산','오송','대전','김천구미','서대구','동대구','경주','울산','경산','밀양','물금','구포','부산'];
+const WD='일월화수목금토';
+/* 코레일 좌석배치도(서울 쪽 왼쪽, A·B열 위쪽) 해석: 하행은 A·B가 진행방향 왼쪽. 탑승 검증 전 → 참고 */
+const SEAT={'하행':{left:'AB',right:'CD'},'상행':{left:'CD',right:'AB'}};
 const ORDER=['journey','train','seat','result'];
 const BADGE={ok:['b-ok','확인됨'],ref:['b-ref','참고'],est:['b-est','예상'],todo:['b-todo','조사 중']};
 const badge=k=>`<span class="badge ${BADGE[k][0]}">${BADGE[k][1]}</span>`;
@@ -367,17 +308,15 @@ const PLAT={
  '부산':{plats:['8번','9번'],data:{},
    fallback:[{f:'에스컬레이터',car:10,src:'demo'},{f:'엘리베이터',car:12,src:'demo'},{f:'지하철 1호선',car:10,src:'demo',note:'"도시철도 1호선" 표지를 따라 이동(참고 자료)'},{f:'택시·버스 출구',car:13,src:'demo'}]}
 };
-/* 지하철: 역 대응·도보시간은 data/station-map.json, 소스는 서울=/api/subway(실시간) · 대전=data/subway_daejeon.json(시각표) */
-const JDATE='2026-11-28'; // 열차 데이터가 하루치라 날짜 고정
-const JDAY0=new Date(JDATE+'T00:00:00+09:00').getTime();
-const LIVE_WINDOW=[-5,20]; // 도착이 지금 기준 이 범위(분) 안이면 실시간, 아니면 시각표
-const nowMs=()=>{const q=new URLSearchParams(location.search).get('now');return q?new Date(q).getTime():Date.now()}; // ?now=2026-11-28T10:00 은 확인용
-const LINE_NAME={1001:'1호선',1002:'2호선',1003:'3호선',1004:'4호선',1005:'5호선',1006:'6호선',1007:'7호선',1008:'8호선',1009:'9호선',1063:'경의중앙선',1065:'공항철도',1067:'경춘선',1075:'수인분당선',1077:'신분당선',1092:'우이신설선',1032:'GTX-A'};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let swData=null,swTok=0;
-const loadSw=()=>swData||(swData=Promise.all([fetch('data/station-map.json').then(r=>r.json()),fetch('data/subway_daejeon.json').then(r=>r.json())]).catch(e=>{swData=null;throw e}));
+/* 지하철: 모두 임시 시간표. walk = 하차 후 환승 시간(임시) */
+const SUBWAY={
+ '서울':{walk:8,lines:[['1호선','청량리 방면',6,2],['1호선','인천·신창 방면',6,4],['4호선','진접 방면',5,1],['4호선','오이도 방면',5,3]]},
+ '대전':{walk:9,lines:[['1호선','반석 방면',10,4],['1호선','판암 방면',10,7]]},
+ '동대구':{walk:7,lines:[['1호선','설화명곡 방면',7,2],['1호선','안심·하양 방면',7,5]]},
+ '부산':{walk:6,lines:[['1호선','노포 방면',6,1],['1호선','다대포해수욕장 방면',6,4]]}
+};
 
-const S={dep:'서울',arr:'부산',key:null,car:5,seat:'7D',kind:null,tf:'all',tab:'sun',pDep:null,pArr:null};
+const S={date:null,hour:null,showAll:false,dep:'서울',arr:'부산',key:null,car:null,seat:null,kind:null,tf:'all',tab:'sun',pDep:null,pArr:null};
 let D=[],groups=[],recent=[],cur='journey';
 try{Object.assign(S,JSON.parse(localStorage.getItem('tbh3')||'{}'));recent=JSON.parse(localStorage.getItem('tbh3r')||'[]')}catch(e){}
 const save=()=>{try{localStorage.setItem('tbh3',JSON.stringify(S));localStorage.setItem('tbh3r',JSON.stringify(recent))}catch(e){}};
@@ -387,10 +326,15 @@ const $=s=>document.querySelector(s);
 const toMin=t=>{const n=t.includes('익일');const[h,m]=t.replace('(익일)','').split(':').map(Number);return h*60+m+(n?1440:0)};
 const hm=m=>{const d=m>=1440;m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(d?'⁺¹':'')};
 const dur=m=>((m>=60?Math.floor(m/60)+'시간 ':'')+(m%60?m%60+'분':'')).trim()||'0분';
+const todayKST=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const dObj=ds=>{const[y,m,d]=ds.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+const wdOf=ds=>WD[dObj(ds).getUTCDay()];
+const dateLabel=(ds,short)=>{const o=dObj(ds);return short?`${o.getUTCMonth()+1}.${String(o.getUTCDate()).padStart(2,'0')} ${wdOf(ds)}`:`${o.getUTCMonth()+1}월 ${o.getUTCDate()}일 (${wdOf(ds)})`};
 const sideKo=s=>s==='left'?'왼쪽':'오른쪽';
 const dirOf=()=>NAMES.indexOf(S.dep)<NAMES.indexOf(S.arr)?'하행':'상행';
-const kindOf=t=>t.g==='KTX'?S.kind:t.g;
+const kindOf=t=>t.g==='KTX'?'KTX 1세대':t.g;
 const carCount=k=>k==='KTX 1세대'?18:8;
+const daySet=()=>{if(!S.date||S.date<todayKST())S.date=todayKST();return S.date};
 const curTrain=()=>groups.find(g=>g.key===S.key);
 
 /* ---------- 공통: 시트·토스트 ---------- */
@@ -416,6 +360,7 @@ function show(){
   let id=(location.hash||'#journey').slice(1);
   if(!ORDER.includes(id))id='journey';
   if((id==='seat'||id==='result')&&!curTrain())id='train';
+  if(id==='result'&&(!S.car||!S.seat))id='seat';
   const back=ORDER.indexOf(id)<ORDER.indexOf(cur);cur=id;
   for(const s of document.querySelectorAll('.screen')){s.classList.toggle('on',s.id===id);s.classList.toggle('rev',back)}
   const i=ORDER.indexOf(id);
@@ -433,21 +378,29 @@ function foot(html,bind){$('#footIn').innerHTML=html;bind&&bind()}
 /* ---------- 1. 여정 ---------- */
 function stationSheet(which){
   const curV=S[which];
-  openSheet(`<h3 id="sheetTitle">${which==='dep'?'출발역':'도착역'} 선택</h3><p class="sub">데모에서는 경부선 4개 역을 고를 수 있어요.</p>
-    <div class="opts" role="radiogroup">${NAMES.map(n=>`<button class="opt" role="radio" aria-checked="${n===curV}" data-st="${n}"><span class="dot"></span><span><b>${n}역</b>${n===S[which==='dep'?'arr':'dep']?'<small>지금 '+(which==='dep'?'도착역':'출발역')+'이에요. 고르면 서로 바뀌어요.</small>':''}</span></button>`).join('')}</div>`,
+  openSheet(`<h3 id="sheetTitle">${which==='dep'?'출발역':'도착역'} 선택</h3><p class="sub">경부선 KTX가 서는 역이에요. 고른 역이 반대쪽과 같으면 서로 바뀌어요.</p>
+    <div class="opts" role="radiogroup" style="grid-template-columns:repeat(3,minmax(0,1fr))">${NAMES.map(n=>`<button class="opt" role="radio" aria-checked="${n===curV}" data-st="${n}" style="padding:12px 10px;align-items:center"><span class="dot"></span><span><b>${n}</b></span></button>`).join('')}</div>`,
   ()=>{for(const b of document.querySelectorAll('[data-st]'))b.onclick=()=>{const v=b.dataset.st,o=which==='dep'?'arr':'dep';if(S[o]===v)S[o]=S[which];S[which]=v;S.key=null;save();closeSheet();rJourney()}});
 }
 function rJourney(){
   $('#vDep').textContent=S.dep;$('#vArr').textContent=S.arr;
   $('#fDep').onclick=()=>stationSheet('dep');$('#fArr').onclick=()=>stationSheet('arr');
   $('#swap').onclick=()=>{[S.dep,S.arr]=[S.arr,S.dep];S.key=null;save();rJourney()};
-  $('#fDate').onclick=()=>openSheet(`<h3 id="sheetTitle">탑승일</h3><p class="sub">데모에는 11월 28일(토) 시간표만 있어요. 실제 서비스에서는 달력으로 고르게 돼요.</p>
-    <div class="opts"><button class="opt" role="radio" aria-checked="true"><span class="dot"></span><span><b>2026년 11월 28일 (토)</b><small>KTX 시간표 · 국토교통부 TAGO</small></span></button></div><button class="cta" id="sheetOk">확인</button>`,()=>{$('#sheetOk').onclick=closeSheet});
-  $('#clearRecent').hidden=!recent.length;
+  daySet();$('#vDate').textContent=dateLabel(S.date);
+  if(S.hour==null)S.hour=S.date===todayKST()?new Date(Date.now()+9*3600e3).getUTCHours():6;
+  $('#vTime').textContent=String(S.hour).padStart(2,'0')+':00 이후';
+  $('#fTime').onclick=()=>openSheet(`<h3 id="sheetTitle">출발 시각</h3><p class="sub">이 시각부터 출발하는 열차를 먼저 보여드려요.</p>
+    <div class="opts" role="radiogroup" style="grid-template-columns:repeat(4,minmax(0,1fr))">${Array.from({length:19},(_,i)=>i+5).map(x=>`<button class="opt" role="radio" aria-checked="${x===S.hour}" data-hr="${x}" style="padding:12px 6px;justify-content:center"><b style="font-family:var(--mono)">${String(x).padStart(2,'0')}시</b></button>`).join('')}</div>`,
+    ()=>{for(const b of document.querySelectorAll('[data-hr]'))b.onclick=()=>{S.hour=+b.dataset.hr;S.showAll=false;S.key=null;save();closeSheet();rJourney()}});
+  $('#fDate').onclick=()=>{const days=Array.from({length:14},(_,i)=>{const o=dObj(todayKST());o.setUTCDate(o.getUTCDate()+i);return o.toISOString().slice(0,10)});
+    openSheet(`<h3 id="sheetTitle">탑승일</h3><p class="sub">코레일 KTX 시간표(2026.11.1 기준)에서 그 요일에 다니는 열차를 보여드려요.</p>
+    <div class="opts" role="radiogroup" style="grid-template-columns:repeat(2,minmax(0,1fr))">${days.map(d=>`<button class="opt" role="radio" aria-checked="${d===S.date}" data-day="${d}" style="padding:12px 10px;align-items:center"><span class="dot"></span><span><b>${dateLabel(d)}</b></span></button>`).join('')}</div>`,
+    ()=>{for(const b of document.querySelectorAll('[data-day]'))b.onclick=()=>{S.date=b.dataset.day;S.key=null;D=forDate(S.date);build();save();closeSheet();rJourney()}})};
+  $('#clearRecent').hidden=!recent.length;$('#myTripH').querySelector('.cnt')?.remove();if(recent.length)$('#myTripH').insertAdjacentHTML('beforeend',`<span class="cnt" aria-label="${recent.length}개">${recent.length}</span>`);
   $('#clearRecent').onclick=()=>{const old=recent;recent=[];save();rJourney();toast('내 여정을 모두 지웠어요','되돌리기',()=>{recent=old;save();rJourney()})};
-  $('#recent').innerHTML=recent.length?recent.map((r,i)=>`<button class="ritem" data-r="${i}"><span><b>${r.dep} → ${r.arr}</b><small>11월 28일 · ${r.kind||'KTX'} · ${r.car}호차 ${r.seat}</small></span><span class="mono">${r.time}</span></button>`).join('')
+  $('#recent').innerHTML=recent.length?recent.map((r,i)=>`<button class="ritem" data-r="${i}"><span><b>${r.dep} → ${r.arr}</b><small>${r.date?dateLabel(r.date):'날짜 없음'} · ${r.kind||'KTX'} · ${r.car}호차 ${r.seat}</small></span><span class="mono">${r.time}</span></button>`).join('')
     :'<div class="empty"><b>아직 등록한 여정이 없어요</b>안내 화면에서 \'내 여정으로 등록하기\'를 누르면 여기에 저장돼, 다음에 바로 열 수 있어요. 기록은 이 기기에만 남아요.</div>';
-  for(const b of document.querySelectorAll('[data-r]'))b.onclick=()=>{const r=recent[+b.dataset.r];Object.assign(S,{dep:r.dep,arr:r.arr,key:r.key,car:r.car,seat:r.seat,kind:r.kind,tab:'sun',pDep:null,pArr:null});build();save();go('result')};
+  for(const b of document.querySelectorAll('[data-r]'))b.onclick=()=>{const r=recent[+b.dataset.r];if(r.date&&r.date>=todayKST()){S.date=r.date;D=forDate(S.date)}Object.assign(S,{dep:r.dep,arr:r.arr,key:r.key,car:r.car,seat:r.seat,kind:r.kind,tab:'sun',pDep:null,pArr:null});build();save();go('result')};
   foot('<button class="cta" id="ctaFind">열차 조회하기</button>',()=>{$('#ctaFind').onclick=()=>{build();go('train')}});
 }
 
@@ -475,19 +428,20 @@ function trainSheet(t,next){
 }
 function rTrain(){
   if(!groups.length&&D.length)build();
-  $('#routeSum').textContent=`${S.dep} → ${S.arr}`;
-  $('#tf').innerHTML=TF.map(([k,v])=>`<button data-tf="${k}" aria-pressed="${S.tf===k}">${v}</button>`).join('');
-  for(const b of document.querySelectorAll('[data-tf]'))b.onclick=()=>{S.tf=b.dataset.tf;save();rTrain()};
-  const list=groups.filter(inTf);
-  $('#trains').innerHTML=!D.length?'<div class="empty"><b>시간표를 불러오는 중이에요</b>잠시만 기다려 주세요.</div>'
-    :!list.length?`<div class="empty"><b>이 시간대에는 열차가 없어요</b>${groups.length?'위에서 다른 시간대를 골라 보세요.':'이 구간에 서는 KTX가 데모 데이터에 없어요. 역을 바꿔 보세요.'}</div>`
+  $('#routeSum').textContent=`${S.dep} → ${S.arr}`;$('#dateSum').textContent=dateLabel(daySet());
+  const hr=S.hour??6,from=hr*60,early=groups.filter(t=>t.d<from).length;
+  $('#tf').innerHTML=`<span><b style="color:var(--ink);font-family:var(--mono)">${String(hr).padStart(2,'0')}:00</b> ${S.showAll?'전후 모든 열차':'이후 출발'}</span>${early?`<button class="link" id="tfAll">${S.showAll?'이후만 보기':'이전 열차 '+early+'편 보기'}</button>`:''}`;
+  if($('#tfAll'))$('#tfAll').onclick=()=>{S.showAll=!S.showAll;save();rTrain()};
+  const list=groups.filter(t=>S.showAll||t.d>=from);
+  $('#trains').innerHTML=!D.length?'<div aria-busy="true" aria-label="열차를 불러오는 중" style="display:grid;gap:8px">'+[0,1,2,3].map(()=>'<div class="skel"><i style="width:70%"></i><i style="width:45%"></i></div>').join('')+'</div>'
+    :!list.length?`<div class="empty"><b>이 시각 이후에는 열차가 없어요</b>${groups.length?'위의 \'이전 열차 보기\'를 누르거나 출발 시각을 바꿔 보세요.':'이 날 이 구간에 서는 KTX가 없어요. 역이나 날짜를 바꿔 보세요.'}</div>`
     :list.map(t=>`<button class="train" data-k="${t.key}" aria-pressed="${t.key===S.key}">
-      <span class="t">${hm(t.d)}</span><span class="ln" aria-hidden="true">${t.route.map((s,i)=>`<i class="${i===0||i===t.route.length-1?'end':''}" style="left:${(toMin(s[1])-t.d)/(t.a-t.d)*100}%"></i>`).join('')}</span><span class="t">${hm(t.a)}</span>
-      <span class="meta"><span class="tag">${t.g}</span>${t.g==='KTX'?'<span class="badge b-est">차종 확인 필요</span>':''}<span>${dur(t.a-t.d)}</span><span>${t.route.length>2?t.route.slice(1,-1).map(s=>s[0]).join('·')+' 정차':'무정차'}</span><span style="font-family:var(--mono)">열차 ${t.nos.join('/')}</span></span></button>`).join('');
-  for(const b of document.querySelectorAll('.train'))b.onclick=()=>{if(S.key!==b.dataset.k){S.key=b.dataset.k;S.kind=null;S.pDep=null;S.pArr=null}save();rTrain()};
+      <span class="t">${hm(t.d)}</span><span class="ln" aria-hidden="true"></span><span class="t">${hm(t.a)}</span>
+      <span class="meta"><span class="tag ilab">${IC.train}${t.g}</span><span>${dur(t.a-t.d)}</span><span>${t.route.length>2?t.route.slice(1,-1).map(s=>s[0]).join('·')+' 정차':'무정차'}</span><span style="font-family:var(--mono)">${t.nos.join('/')}</span></span></button>`).join('');
+  for(const b of document.querySelectorAll('.train'))b.onclick=()=>{if(S.key!==b.dataset.k){S.key=b.dataset.k;S.kind=null;S.car=null;S.seat=null;S.pDep=null;S.pArr=null}save();rTrain()};
   const t=curTrain();
   foot(`${t?`<div class="sel">선택한 열차<b>${hm(t.d)} ${t.g}</b></div>`:''}<button class="cta" id="ctaSeat" ${t?'':'disabled'}>${t?'좌석 고르기':'열차를 먼저 골라주세요'}</button>`,()=>{
-    $('#ctaSeat').onclick=()=>{const t=curTrain();if(!t)return;if(t.g==='KTX'&&!S.kind)trainSheet(t,()=>go('seat'));else go('seat')}});
+    $('#ctaSeat').onclick=()=>{const t=curTrain();if(!t)return;go('seat')}});
 }
 
 /* ---------- 3. 좌석 ---------- */
@@ -498,7 +452,7 @@ function sunFor(t,col){
     const f=Math.max(toMin(f0),t.d),to=Math.min(toMin(t0),t.a);if(to<=f)continue;
     const k=side==='night'?'night':side===my?'direct':side===other?'shade':'weak';
     const last=out[out.length-1];
-    if(last&&last.k===k&&last.side===side&&last.to===f)last.to=to;else out.push({f,to,k,side,seg});
+    if(last&&last.k===k&&last.side===side&&last.to===f){last.to=to;if(last.seg!==seg)last.seg=last.seg.split('→')[0]+'→'+seg.split('→').pop()}else out.push({f,to,k,side,seg});
   }
   return{my,other,pieces:out};
 }
@@ -506,40 +460,42 @@ const sideMins=(p,s)=>p.filter(x=>x.side===s).reduce((a,x)=>a+x.to-x.f,0);
 const letters=(t,s)=>SEAT[t.dir][s].split('').join('·');
 function rSeat(){
   const t=curTrain();if(!t)return;
-  if(t.g==='KTX'&&!S.kind){trainSheet(t,rSeat)}
-  const k=kindOf(t)||'KTX-산천',n=carCount(k);if(S.car>n)S.car=1;
+  
+  const k=kindOf(t)||'KTX-산천',n=carCount(k);if(S.car>n){S.car=null;S.seat=null}
   $('#trainSum').innerHTML=`<span class="mono">${hm(t.d)} → ${hm(t.a)}</span><span class="tag">${k}</span><button class="link sp" id="chgTrain">열차 바꾸기</button>`;
   $('#chgTrain').onclick=()=>go('train');
-  $('#carCount').innerHTML=`${n}량${t.g==='KTX'?` · <button class="link" id="chgKind" style="margin:0 0 0 4px;padding:0">차종 바꾸기</button>`:''}`;
-  if($('#chgKind'))$('#chgKind').onclick=()=>trainSheet(t,rSeat);
+  $('#carCount').textContent=`${n}량`;
   $('#cars').className='chips cols';$('#cars').style.setProperty('--cols',n===18?6:4);$('#cars').innerHTML=Array.from({length:n},(_,i)=>`<button class="chip" data-car="${i+1}" aria-pressed="${S.car===i+1}" aria-label="${i+1}호차">${n===18?i+1:(i+1)+'호차'}</button>`).join('');
-  for(const b of document.querySelectorAll('[data-car]'))b.onclick=()=>{S.car=+b.dataset.car;save();rSeat()};
+  for(const b of document.querySelectorAll('[data-car]'))b.onclick=()=>{if(S.car!==+b.dataset.car){S.car=+b.dataset.car;S.seat=null}save();rSeat();setTimeout(()=>{const y=$('#mapLabel').getBoundingClientRect().top+scrollY-96;scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},50)};
   const L=SEAT[t.dir].left,R=SEAT[t.dir].right;
   const lw=[...L].find(c=>'AD'.includes(c)),la=L.replace(lw,''),rw=[...R].find(c=>'AD'.includes(c)),ra=R.replace(rw,'');
   const order=[lw,la,ra,rw];
   const all=sunFor(t,lw).pieces,lm=sideMins(all,'left'),rm=sideMins(all,'right'),mx=Math.max(lm,rm,1);
-  const col=S.seat.slice(-1),{my}=sunFor(t,col);
+  const col=S.seat?S.seat.slice(-1):'',{my}=col?sunFor(t,col):{my:null};
   $('#cmp').innerHTML=[['left',lm,L],['right',rm,R]].map(([s,m,ls])=>`<div class="cb ${s===my?'me':''}"><span>${sideKo(s)} 창 (${ls.split('').join('·')})</span><span class="track"><i style="width:${m/mx*100}%"></i></span><span class="v">${dur(m)}</span></div>`).join('');
+  const hasCar=!!S.car;$('#seatwrap').style.display=hasCar?'':'none';$('#mapLabel').parentElement.style.display=hasCar?'':'none';
+  if(!hasCar&&!$('#carHint'))$('#seatwrap').insertAdjacentHTML('beforebegin','<div class="empty" id="carHint" style="margin-top:12px"><b>호차를 먼저 골라주세요</b>예매한 호차를 누르면 좌석표가 열려요.</div>');
+  if(hasCar&&$('#carHint'))$('#carHint').remove();
   $('#mapLabel').textContent=`${S.car}호차 좌석`;
   $('#dir').innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>열차가 가는 쪽 · ${S.arr}`;
   let h=`<div class="mr"><span></span>${order.slice(0,2).map(c=>`<span class="${'AD'.includes(c)?'win':''}">${c}</span>`).join('')}<span>통로</span>${order.slice(2).map(c=>`<span class="${'AD'.includes(c)?'win':''}">${c}</span>`).join('')}</div>`;
   for(let r=1;r<=15;r++){
-    const sb=c=>{const id=r+c;return`<button class="st${'AD'.includes(c)?' win':''}" data-seat="${id}" aria-pressed="${S.seat===id}" aria-label="${id}석${'AD'.includes(c)?', 창가':', 통로'}">${id}</button>`};
+    const sb=c=>{const id=r+c;return`<button class="st" data-seat="${id}" aria-pressed="${S.seat===id}" aria-label="${id}석${'AD'.includes(c)?', 창가':', 통로'}">${id}</button>`};
     h+=`<div class="mr"><span>${r}</span>${sb(order[0])}${sb(order[1])}<span></span>${sb(order[2])}${sb(order[3])}</div>`;
   }
   $('#map').innerHTML=h;
   for(const b of document.querySelectorAll('[data-seat]'))b.onclick=()=>{S.seat=b.dataset.seat;save();rSeat()};
-  if(!coachSeen&&!$('#coach')){
+  if(hasCar&&!coachSeen&&!$('#coach')){
     $('#seatwrap').insertAdjacentHTML('beforeend',`<div class="coach" id="coach" role="note"><b>화살표가 열차가 가는 방향이에요.</b><br>이 기준으로 왼쪽·오른쪽 창의 햇빛을 계산해요.<br><button id="coachOk">알겠어요</button></div>`);
     $('#coachOk').onclick=()=>{coachSeen=true;try{localStorage.setItem('tbh3c','1')}catch(e){}$('#coach').remove()};
   }
-  foot(`<div class="sel">선택한 자리<b>${S.car}호차 ${S.seat}</b>${'AD'.includes(col)?'창가':'통로'} · 진행방향 ${sideKo(my)}</div><button class="cta" id="ctaRes">안내 보기</button>`,()=>{
-    $('#ctaRes').onclick=()=>{S.tab='sun';save();go('result')}});
+  foot(S.seat?`<div class="sel">선택한 자리<b>${S.car}호차 ${S.seat}</b>${'AD'.includes(col)?'창가':'통로'} · 진행방향 ${sideKo(my)}</div><button class="cta" id="ctaRes">안내 보기</button>`:`<button class="cta" disabled>${S.car?'좌석을 골라주세요':'호차를 골라주세요'}</button>`,()=>{
+    if($('#ctaRes'))$('#ctaRes').onclick=()=>{S.tab='sun';save();go('result')}});
 }
 const same=x=>x.key===S.key&&x.dep===S.dep&&x.arr===S.arr&&x.car===S.car&&x.seat===S.seat;
 const isSaved=()=>recent.some(same);
 function register(t){
-  const r={dep:S.dep,arr:S.arr,key:S.key,car:S.car,seat:S.seat,kind:kindOf(t),time:hm(t.d)};
+  const r={date:S.date,dep:S.dep,arr:S.arr,key:S.key,car:S.car,seat:S.seat,kind:kindOf(t),time:hm(t.d)};
   const old=recent;
   recent=[r,...recent.filter(x=>!(x.key===r.key&&x.dep===r.dep&&x.arr===r.arr))].slice(0,5);save();
   toast('내 여정에 등록했어요','되돌리기',()=>{recent=old;save();rResult()});
@@ -550,81 +506,116 @@ const TABS=[['sun','햇빛'],['subway','지하철']];
 function rResult(){
   const t=curTrain();if(!t)return;
   if(!TABS.some(x=>x[0]===S.tab))S.tab='sun';
-  const col=S.seat.slice(-1),win='AD'.includes(col),{my,pieces}=sunFor(t,col);
-  const span=t.a-t.d,mine=sideMins(pieces,my),direct=pieces.filter(p=>p.k==='direct');
-  const meaning=!direct.length?'맑은 날에도 내 창으로는 직사광선이 거의 들지 않는 여정이에요.'
-    :`<b>${direct.map(p=>hm(p.f)+'~'+hm(p.to)).join(', ')}</b>에 내 창(진행방향 ${sideKo(my)})으로 해가 들 수 있어요.${win?'':' 통로석이라 비스듬히 들어와요.'}`;
-  $('#ticket').innerHTML=`<div class="rhero">
-      <div class="lbl">내 창 직사광선 ${badge('est')}<span class="tag">맑은 날 기준</span></div>
-      <div class="num" aria-label="${mine}분"><span id="cnt" aria-hidden="true">${mine}</span><small aria-hidden="true">분</small></div>
-      <div class="of">전체 ${dur(span)} 중</div>
-      <div class="meter" role="img" aria-label="전체 ${dur(span)} 중 ${dur(mine)}"><i style="width:${span?mine/span*100:0}%"></i></div>
-      <p>${meaning}</p></div>
-    <div class="trip">
-      <div class="top2"><span>11.28 SAT · 열차 ${t.nos.join('/')}</span>${badge('ok')}</div>
-      <div class="row"><div><small>${S.dep}역</small><span class="tm">${hm(t.d)}</span></div><div class="mid">${dur(span)}<i></i>${t.dir}</div><div style="text-align:end"><small>${S.arr}역</small><span class="tm">${hm(t.a)}</span></div></div>
-      <div class="info"><span>${kindOf(t)||t.g}</span><span><b>${S.car}호차 ${S.seat}</b></span><span>${win?'창가':'통로'} · 진행방향 ${sideKo(my)}</span></div></div>`;
+  const col=S.seat.slice(-1),win='AD'.includes(col),{my}=sunFor(t,col);
+  $('#ticket').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><small style="font-family:var(--mono)">${dateLabel(S.date,true)} · ${t.nos.join('/')}</small>${badge('ok')}</div>
+    <div class="row"><div><small>${S.dep}역</small><span class="tm">${hm(t.d)}</span></div><div class="mid">${dur(t.a-t.d)}<i></i>${t.dir}</div><div style="text-align:end"><small>${S.arr}역</small><span class="tm">${hm(t.a)}</span></div></div>
+    <div class="info"><div><small>열차</small><b>${kindOf(t)||t.g}</b></div><div><small>자리</small><b style="font-family:var(--mono)">${S.car}호차 ${S.seat}</b></div><div><small>위치</small><b>${win?'창가':'통로'} · ${sideKo(my)}</b></div></div>`;
   $('#tabs').hidden=true;
-  $('#panel').innerHTML=pSun(t)+pCompare(t)+`<section class="card block">${pSubway(t)}</section>`+pSources();
-  bindTimeline(pieces);
-  countUp($('#cnt'),mine);
+  $('#panel').innerHTML=(S.banOff?'':`<div class="banner" role="note">${IC.seatwarn||''}<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span><b>좌석 좌우는 아직 확인 중이에요.</b> 코레일 좌석배치도를 해석해 A·B를 하행 왼쪽 창으로 계산했어요.</span><button type="button" id="banX" aria-label="안내 닫기">✕</button></div>`)+skyHTML(t)+pSun(t)+`<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--border)">${pSubway(t)}</div>`;
   for(const b of document.querySelectorAll('[data-plat]'))b.onclick=()=>{const[w,p]=b.dataset.plat.split('|');S[w==='dep'?'pDep':'pArr']=p;save();rResult()};
   if($('#report'))$('#report').onclick=reportSheet;
+  startSky(t);
+  if($('#banX'))$('#banX').onclick=()=>{S.banOff=true;save();$('.banner').remove()};
+  const tp=$('#sunTip');if(tp)tp.querySelector('button').onclick=e=>{e.stopPropagation();tp.classList.toggle('on')};
   const saved=isSaved();
-  foot(`<button class="cta2" id="ctaNew">새 여정 찾기</button><button class="cta${saved?' done':''}" id="ctaReg" aria-pressed="${saved}">${saved?'✓ 내 여정에 등록됨':'내 여정으로 등록하기'}</button>`,()=>{
+  foot(`<button class="cta2 ilab" id="ctaNew">${IC.home}처음으로</button><button class="cta${saved?' done':''}" id="ctaReg" aria-pressed="${saved}">${saved?'✓ 내 여정에 등록됨':'내 여정으로 등록하기'}</button>`,()=>{
     $('#ctaNew').onclick=()=>{S.key=null;S.tab='sun';save();go('journey')};
     $('#ctaReg').onclick=()=>{if(isSaved()){const old=recent;recent=recent.filter(x=>!same(x));save();rResult();toast('내 여정에서 뺐어요','되돌리기',()=>{recent=old;save();rResult()})}else{register(t);rResult()}}});
 }
-const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-function countUp(el,v){
-  if(!el||reduceMotion()||v<=0)return;
-  const t0=performance.now(),D0=700;
-  const step=now=>{const k=Math.min(1,(now-t0)/D0);el.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};
-  el.textContent='0';requestAnimationFrame(step);
+/* ---------- 하늘 장면: 4초 자동 재생 → 작아짐 ---------- */
+const SKY=[[0,'#0A1026','#18213F'],[400,'#111A38','#2A2C55'],[425,'#2E3468','#A9667A'],[442,'#6F7FB6','#F0A45E'],[465,'#9EBFDC','#F5D3A2'],[520,'#BBD6E8','#F7EBD6'],[960,'#BBD6E8','#F7EBD6'],[1000,'#9DB7D6','#F3C68A'],[1035,'#6C6FA8','#E9894E'],[1060,'#2E3468','#8E5A78'],[1100,'#111A38','#2A2C55'],[1440,'#0A1026','#18213F']];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mixc=(a,b,k)=>{const x=hx(a),y=hx(b);return'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*k)).join(',')+')'};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function skyAt(c){c=((c%1440)+1440)%1440;for(let i=0;i<SKY.length-1;i++){const[a,t1,b1]=SKY[i],[b,t2,b2]=SKY[i+1];if(c<=b){const k=clamp((c-a)/(b-a),0,1);return[mixc(t1,t2,k),mixc(b1,b2,k)]}}return[SKY[0][1],SKY[0][2]]}
+let skyRaf=0,skyCtx=null;
+const thin=(xs,gap)=>{let last=-1e9;const n=xs.length;return xs.map((x,i)=>{const ok=i===0||i===n-1||(x-last>=gap&&xs[n-1]-x>=gap);if(ok)last=x;return ok})};
+function skyHTML(t){
+  const col=S.seat.slice(-1),{pieces}=sunFor(t,col),span=t.a-t.d;
+  const stops=[[S.dep,t.d],...t.route.slice(1,-1).map(s=>[s[0],toMin(s[1])]),[S.arr,t.a]];
+  const stars=Array.from({length:20},(_,i)=>`<i class="star" style="left:${(i*37+11)%97}%;top:${(i*53+7)%50}%;width:${i%3?2:3}px;height:${i%3?2:3}px;animation-delay:${(i%7)*.3}s"></i>`).join('');
+  return `<div class="sky" id="sky" role="img" aria-label="출발부터 도착까지 하늘과 햇빛 방향 재생"><div id="skStars" style="position:absolute;inset:0">${stars}</div><div class="sunb" id="skSun"></div>
+  <svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;width:100%;height:30%"><path id="skHill" d="M0 120 C150 70 260 110 380 90 S620 40 760 95 S1000 60 1200 100 V200 H0Z"></path></svg>
+  <div id="skRail" style="position:absolute;left:6%;right:6%;bottom:calc(14% + 28px);height:2px;opacity:.55"></div>
+  ${(()=>{const sh=thin(stops.map(([,m])=>(m-t.d)/span*100),13);return stops.map(([n,m],i)=>`<div class="skst" data-m="${m}" style="position:absolute;left:${6+(m-t.d)/span*88}%;bottom:14%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px"><i style="width:9px;height:9px;border-radius:50%;border:2px solid rgba(255,255,255,.6)"></i><span style="font-size:12px;font-weight:600;white-space:nowrap;visibility:${sh[i]?'visible':'hidden'}">${n}</span></div>`).join('')})()}
+  <button type="button" class="trn" id="skTrain" role="slider" aria-label="기차를 좌우로 옮겨 시각별 햇빛 보기" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><svg width="72" height="24" viewBox="0 0 78 26" aria-hidden="true"><path d="M2 20 V10 Q2 6 8 6 H58 Q74 6 76 18 Q76 20 72 20 Z" fill="#fff" stroke="#242323" stroke-width="1.6"/><path id="skWin" d="M10 10h8v5h-8zM22 10h8v5h-8zM34 10h8v5h-8zM46 10h8v5h-8z"/><path d="M4 22h70" stroke="#242323" stroke-width="1.6"/></svg></button>
+  <div class="hud" id="skHud"><div class="clk" id="skClock"></div><div id="skSec" style="font-size:13px;margin-top:4px"></div><div class="chip2" id="skChip"></div></div>
+  <div class="inset"><div style="font-size:11px;color:#6B6761">위에서 본 열차 · 진행 →</div>
+   <div style="position:relative;height:48px;margin-top:4px"><i id="skIs" style="position:absolute;width:14px;height:14px;border-radius:50%;background:#F2B84B;box-shadow:0 0 12px 4px rgba(242,184,75,.6)"></i><i style="position:absolute;left:6px;right:18px;top:15px;height:20px;border:1.5px solid #242323;border-radius:4px 11px 11px 4px;background:#fff"></i><i id="skL" style="position:absolute;left:12px;right:28px;top:18px;height:4px;border-radius:2px"></i><i id="skR" style="position:absolute;left:12px;right:28px;top:28px;height:4px;border-radius:2px"></i></div>
+   <div style="font-size:11px;color:#6B6761">${sunFor(t,S.seat.slice(-1)).my==='left'?'위쪽 줄':'아래쪽 줄'}이 <b style="color:#242323">내 창</b>이에요</div>
+   <div style="margin-top:6px;padding-top:6px;border-top:1px solid #E8E3DA;font-size:12px">내 창 직사광 <b id="skSo" style="font:600 15px var(--mono)">0</b>분</div></div>
+  <div class="pop"><div style="font-size:12px;color:#6B6761">${S.car}호차 ${S.seat}</div><div><b id="skPop" style="font:600 30px var(--mono)">0</b><b> 분 직사광</b></div></div>
+  </div>
+  <div class="skyctl"><span class="msg" id="skMsg" aria-live="polite"></span><button type="button" id="skAct"></button></div>`;
 }
-const LBL={direct:'내 창 직사광선',weak:'해가 앞·뒤 (약함)',shade:'반대쪽 · 그늘',night:'해가 없음'};
-const sideTxt=s=>({left:'해가 진행방향 왼쪽에 있어요',right:'해가 진행방향 오른쪽에 있어요',front:'해가 열차 정면 쪽에 있어요',back:'해가 열차 뒤쪽에 있어요',night:'해가 진 시간이에요'})[s];
-function pieceDetail(p){
-  return `<span class="t">${hm(p.f)}–${hm(p.to)} <small class="mono">· ${dur(p.to-p.f)}</small></span><span>${p.seg} · ${LBL[p.k]}</span><small>${sideTxt(p.side)}</small>`;
-}
-function bindTimeline(pieces){
-  const bs=[...document.querySelectorAll('[data-pi]')];
-  for(const b of bs)b.onclick=()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));$('#detail').innerHTML=pieceDetail(pieces[+b.dataset.pi])};
+function startSky(t){
+  cancelAnimationFrame(skyRaf);
+  const col=S.seat.slice(-1),{my,pieces}=sunFor(t,col),span=t.a-t.d,el=$('#sky');if(!el)return;
+  const total=sideMins(pieces,my);$('#skPop').textContent=total;
+  const SIDE={[my]:'내 창으로 햇빛이 들어와요',[my==='left'?'right':'left']:'반대쪽 창에만 해가 들어요 · 내 자리는 그늘',front:'해가 기차 앞쪽에 있어요 · 내 창 햇빛 약함',back:'해가 기차 뒤쪽에 있어요 · 내 창 햇빛 약함',night:'밤이에요 · 햇빛 없음'};
+  const stops=[[S.dep,t.d],...t.route.slice(1,-1).map(s=>[s[0],toMin(s[1])]),[S.arr,t.a]];
+  const ev=[];stops.forEach(([n,m],i)=>ev.push({m,txt:i===0?`${n} 출발`:i===stops.length-1?`${n} 도착 · 내 창 직사광 ${total}분`:`${n} 정차`}));
+  pieces.forEach((p,i)=>{if(i&&p.side!==pieces[i-1].side)ev.push({m:p.f+.1,txt:pieces[i-1].side==='night'?'해가 떠요':p.side==='night'?'해가 졌어요':SIDE[p.side]})});
+  ev.sort((a,b)=>a.m-b.m);
+  const set=p=>{
+    const m=t.d+p*span,c=m,[top,bot]=skyAt(c),cc=((c%1440)+1440)%1440,dark=cc<444||cc>1048;
+    const pc=pieces.find(x=>m>=x.f&&m<x.to)||pieces[pieces.length-1]||{side:'night',k:'night'};
+    el.style.background=`linear-gradient(180deg,${top},${bot})`;el.style.color=dark?'#F4F1EA':'#242323';
+    const nf=clamp(Math.max((448-cc)/40,(cc-1040)/40),0,1);$('#skStars').style.opacity=nf;
+    const up=clamp(Math.min((cc-438)/110,(1052-cc)/110),0,1),vis=cc>=430&&cc<=1060;
+    const sun=$('#skSun');sun.style.bottom=(26+up*48)+'%';sun.style.opacity=vis?1:0;sun.style.boxShadow=`0 0 ${50+up*40}px ${16+up*16}px rgba(242,184,75,${.35+up*.25})`;
+    $('#skHill').style.fill=mixc('#0D1228','#C9BFAA',dark?0:clamp(Math.min((cc-420)/60,(1080-cc)/60),0,1));
+    $('#skRail').style.background=dark?'#F4F1EA':'#242323';
+    $('#skTrain').style.left=(6+p*88)+'%';$('#skTrain').style.transform=`translateX(-${50+p*42}%)`;$('#skTrain').setAttribute('aria-valuenow',Math.round(p*100));$('#skTrain').setAttribute('aria-valuetext',hm(Math.round(c)));
+    el.querySelectorAll('.skst').forEach(s=>{s.querySelector('i').style.background=m>=+s.dataset.m?'#F2B84B':(dark?'#F4F1EA':'#242323')});
+    $('#skWin').style.fill=pc.k==='direct'?'#F2B84B':dark?'#FFE7A8':'#BFD9E8';
+    $('#skClock').textContent=hm(Math.round(c));
+    const sec=stops.reduce((a,[n,mm],i)=>m>=mm&&i<stops.length-1?`${n} → ${stops[i+1][0]}`:a,'');$('#skSec').textContent=sec;
+    const ch=$('#skChip');ch.innerHTML=`<span class="ilab">${pc.side==='night'?IC.moon:pc.k==='direct'?IC.sun:pc.k==='shade'?IC.shade:IC.sun}${SIDE[pc.side]||''}</span>`;ch.style.background=pc.side==='night'?'rgba(255,255,255,.14)':pc.k==='direct'?'#F2B84B':'rgba(255,255,255,.8)';ch.style.color=pc.side==='night'?'#F4F1EA':'#242323';
+    const is=$('#skIs');is.style.display=pc.side==='night'?'none':'block';Object.assign(is.style,pc.side==='left'?{left:'45%',top:'-2px',right:'',bottom:''}:pc.side==='right'?{left:'45%',top:'',bottom:'-2px',right:''}:pc.side==='front'?{left:'',right:'0',top:'17px',bottom:''}:{left:'0',right:'',top:'17px',bottom:''});
+    $('#skL').style.background=pc.side==='left'?'#F2B84B':'#D5DDE5';$('#skR').style.background=pc.side==='right'?'#F2B84B':'#D5DDE5';
+    $('#skSo').textContent=Math.round(pieces.filter(x=>x.k==='direct').reduce((a,x)=>a+clamp(m-x.f,0,x.to-x.f),0));
+    
+    skyCtx.ev=ev.filter(x=>x.m<=m+.2).pop()||ev[0];skyCtx.p=p;
+  };
+  const msg=()=>{const M=$('#skMsg'),B=$('#skAct');
+    if(skyCtx.mode==='intro'){M.textContent='';B.hidden=true;return}
+    B.hidden=false;
+    if(skyCtx.mode==='explore'){const e=skyCtx.ev;M.innerHTML=`<b style="font-family:var(--mono);color:var(--warn)">${hm(Math.round(e.m))}</b> <b>${e.txt}</b>`;B.textContent='접기'}
+    else{M.innerHTML=`<span class="ilab">${IC.hand}<span><b>기차를 좌우로 끌어</b> 시간대별 햇빛을 확인해 보세요</span></span>`;B.textContent='↻ 다시 보기'}};
+  const mode=md=>{skyCtx.mode=md;el.classList.toggle('big',md==='explore');el.classList.toggle('idle',md!=='intro');msg()};
+  const intro=()=>{cancelAnimationFrame(skyRaf);mode('intro');const t0=performance.now();
+    const tick=now=>{const k=Math.min(1,(now-t0)/3200);set(1-Math.pow(1-k,2.2));if(k<1)skyRaf=requestAnimationFrame(tick);else mode('idle')};skyRaf=requestAnimationFrame(tick)};
+  skyCtx={mode:'intro',p:0,ev:ev[0]};
+  const rail=()=>{const r=el.getBoundingClientRect();return{x0:r.left+r.width*.06,w:r.width*.88}};
+  const toP=x=>{const R=rail();return clamp((x-R.x0)/R.w,0,1)};
+  const tr=$('#skTrain');let drag=false;
+  tr.onpointerdown=e=>{cancelAnimationFrame(skyRaf);drag=true;tr.setPointerCapture(e.pointerId);mode('explore');set(toP(e.clientX));msg();e.preventDefault()};
+  tr.onpointermove=e=>{if(!drag)return;set(toP(e.clientX));msg()};
+  tr.onpointerup=tr.onpointercancel=()=>{drag=false};
+  tr.onkeydown=e=>{const d={ArrowRight:.02,ArrowUp:.02,ArrowLeft:-.02,ArrowDown:-.02,Home:-1,End:1}[e.key];if(d===undefined)return;e.preventDefault();cancelAnimationFrame(skyRaf);if(skyCtx.mode!=='explore')mode('explore');set(clamp(skyCtx.p+d,0,1));msg()};
+  $('#skAct').onclick=()=>{if(skyCtx.mode==='explore'){set(1);mode('idle')}else intro()};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){set(1);mode('idle')}else{set(0);intro()}
 }
 function pSun(t){
-  const col=S.seat.slice(-1),{my,other,pieces}=sunFor(t,col);
+  const col=S.seat.slice(-1),win='AD'.includes(col),{my,other,pieces}=sunFor(t,col);
   const span=t.a-t.d,mine=sideMins(pieces,my),theirs=sideMins(pieces,other);
   const direct=pieces.filter(p=>p.k==='direct');
-  const ticks=[[S.dep,t.d],...t.route.slice(1,-1).map(s=>[s[0],toMin(s[1])]),[S.arr,t.a]];
-  const sel=Math.max(0,pieces.findIndex(p=>p.k==='direct'));
-  return `<section class="card block" aria-labelledby="h-tl">
-  <div class="sechead"><h2 id="h-tl">구간별 햇빛</h2><span class="fine" style="margin:0">구간을 누르면 자세히 보여요</span></div>
-  <div class="lane"><em>햇빛</em><div class="sunbar reveal" role="group" aria-label="출발부터 도착까지 햇빛 구간">${pieces.map((p,i)=>`<button class="k-${p.k}" style="flex:${p.to-p.f} 1 0" data-pi="${i}" aria-pressed="${i===sel}" aria-label="${hm(p.f)}~${hm(p.to)} ${p.seg} ${LBL[p.k]}"></button>`).join('')}${ticks.slice(1,-1).map(([,m])=>`<span class="tickline" style="left:${(m-t.d)/span*100}%"></span>`).join('')}</div></div>
-  <div class="lane"><em>날씨</em><div class="wbar" role="note">날씨 정보 없음 · 연동 전</div></div>
-  <div class="ticks">${ticks.map(([n,m])=>`<span style="left:${(m-t.d)/span*100}%">${n}<em>${hm(m)}</em></span>`).join('')}</div>
-  <div class="legend">${Object.entries(LBL).filter(([k])=>pieces.some(p=>p.k===k)).map(([k,v])=>`<span><i class="k-${k}"></i>${v}</span>`).join('')}</div>
-  <div class="detail" id="detail" aria-live="polite">${pieces.length?pieceDetail(pieces[sel]):''}</div>
-  ${mine-theirs>=15?`<div class="callout"><b>자리를 바꿀 수 있다면</b> 반대편 ${letters(t,other)}석이 덜 눈부셔요.</div>`:direct.length?'<div class="callout"><b>팁</b> 해가 드는 구간 전에 블라인드를 내려두면 편해요.</div>':''}
-  <details class="more"><summary>구간 전체 보기 (${pieces.length})</summary>
-  <div class="rows">${pieces.map(p=>`<div><span class="mono">${hm(p.f)}–${hm(p.to)}</span><span>${p.seg}<small>${sideTxt(p.side)}</small></span><span class="tag">${LBL[p.k].split(' (')[0]}</span></div>`).join('')}</div></details>
-  </section>`;
-}
-function pCompare(t){
-  const L=SEAT[t.dir].left,R=SEAT[t.dir].right,lw=[...L].find(c=>'AD'.includes(c));
-  const all=sunFor(t,lw).pieces,lm=sideMins(all,'left'),rm=sideMins(all,'right'),mx=Math.max(lm,rm,1);
-  const {my,other}=sunFor(t,S.seat.slice(-1)),mine=my==='left'?lm:rm,theirs=my==='left'?rm:lm;
+  const meaning=!direct.length?'맑은 날에도 내 창으로는 직사광선이 거의 들지 않아요.'
+    :`<b>${direct.map(p=>hm(p.f)+'~'+hm(p.to)).join(', ')}</b>에 내 창(진행방향 ${sideKo(my)})으로 해가 들어요.${win?'':' 통로석이라 비스듬히 들어와요.'}`;
   const cmp=mine===theirs?'반대편 창과 비슷해요.':mine>theirs?`반대편(${letters(t,other)}석)보다 ${dur(mine-theirs)} 더 길어요.`:`반대편(${letters(t,other)}석)보다 ${dur(theirs-mine)} 짧아요.`;
-  return `<section class="card block" aria-labelledby="h-cmp">
-  <div class="sechead"><h2 id="h-cmp">창별 비교</h2><span class="badge b-todo">좌우 검증 전</span></div>
-  <div style="display:grid;gap:10px">${[['left',lm,L],['right',rm,R]].map(([s,m,ls])=>`<div class="cb ${s===my?'me':''}"><span>${sideKo(s)} 창 (${ls.split('').join('·')})</span><span class="track"><i style="width:${m/mx*100}%"></i></span><span class="v">${dur(m)}</span></div>`).join('')}</div>
-  <p class="fine">${cmp} 진행방향 왼쪽·오른쪽은 계산값이고, 어느 좌석 글자가 어느 쪽인지는 아직 확인 중이에요.</p>
-  </section>`;
-}
-function pSources(){
-  const R=[['열차 시각','국토교통부 TAGO 열차정보 · 11/28 조회값','ok'],['태양 위치','NOAA 근사식으로 계산','est'],['열차 경로','정차역 사이 직선·시간 비례 보간','est'],['좌석 방향','좌석 글자와 좌우 대응 검증 전','todo'],['날씨','아직 연동 전 · 맑은 날로 가정','todo']];
-  return `<details class="card block more src-wrap"><summary>데이터 출처와 계산 한계</summary>
-  <div class="src">${R.map(([a,b,k])=>`<div><b>${a}</b><span>${b}</span>${badge(k)}</div>`).join('')}</div>
-  <p class="fine">터널·산·건물 그림자, 창문 코팅·차양, 실제 선로 곡선은 반영하지 못해요.</p></details>`;
+  const ticks=[[S.dep,t.d],...t.route.slice(1,-1).map(s=>[s[0],toMin(s[1])]),[S.arr,t.a]];
+  const LBL={direct:'내 창 직사광선',weak:'해가 앞·뒤 (약함)',shade:'반대쪽 · 그늘',night:'해가 없음'};
+  const SIDE={left:'왼쪽',right:'오른쪽',front:'정면',back:'뒤쪽',night:'밤'};
+  return `<div class="sechead" style="margin-bottom:6px"><span class="kicker ilab" style="margin:0">${IC.sun}햇빛 요약</span><span style="display:flex;gap:6px;align-items:center">${badge('est')}<span class="tag">맑은 날 기준</span><span class="tip" id="sunTip"><button type="button" aria-label="계산 방법 설명" aria-describedby="sunTipT">i</button><span role="tooltip" id="sunTipT">날짜·시각별 태양 위치와 열차가 달리는 방향으로 계산했어요. 구름, 터널, 산·건물 그늘은 반영하지 않아요.</span></span></span></div>
+  <div class="hero"><p style="margin-top:0">${meaning}</p><p style="color:var(--mute);margin-top:2px">${cmp}</p></div>
+  ${mine-theirs>=15?`<div class="callout"><b>자리를 바꿀 수 있다면</b> 반대편 ${letters(t,other)}석이 덜 눈부셔요.</div>`:direct.length?'<div class="callout"><b>팁</b> 해가 드는 구간 전에 블라인드를 내려두면 편해요.</div>':''}
+  <details class="more"><summary><span class="ilab">${IC.list}구간별로 자세히 보기</span></summary><div class="in">
+  <div class="sunbar" role="img" aria-label="출발부터 도착까지 햇빛 띠">${pieces.map(p=>`<i class="k-${p.k}" style="flex-grow:${p.to-p.f}" title="${hm(p.f)}~${hm(p.to)} ${LBL[p.k]}"></i>`).join('')}${ticks.slice(1,-1).map(([,m])=>`<span class="tickline" style="left:${(m-t.d)/span*100}%"></span>`).join('')}</div>
+  <div class="ticks">${(()=>{const sh=thin(ticks.map(([,m])=>(m-t.d)/span*100),16);return ticks.map(([n,m],i)=>sh[i]?`<span style="left:${(m-t.d)/span*100}%">${n}<em>${hm(m)}</em></span>`:'').join('')})()}</div>
+  <div class="legend">${Object.entries(LBL).filter(([k])=>pieces.some(p=>p.k===k)).map(([k,v])=>`<span><i class="k-${k}"></i>${v}</span>`).join('')}</div>
+  <div class="rows">${pieces.map(p=>`<div><span class="mono">${hm(p.f)}–${hm(p.to)}</span><span>${p.seg}<small>해가 ${SIDE[p.side]}에 있어요</small></span><span class="tag ilab">${p.k==='night'?IC.moon:p.k==='shade'?IC.shade:IC.sun}${LBL[p.k].split(' (')[0]}</span></div>`).join('')}</div>
+  <p class="fine">역 사이를 직선으로 달린다고 보고 계산했어요. 터널·산 그늘은 빠져 있고, 좌석 글자와 좌우는 코레일 좌석배치도를 해석한 값이라 탑승 검증 전이에요.${t.approx?' 수서·동탄·평택지제·김천구미·서대구 좌표는 근사값이에요.':''} 열차 시각은 코레일 KTX 시간표(2026.11.1 기준)예요.</p></div></details>`;
 }
 function pPlat(t,which){
   const station=which==='dep'?S.dep:S.arr,P=PLAT[station],n=carCount(kindOf(t)||'KTX-산천');
@@ -650,49 +641,47 @@ function pPlat(t,which){
   ${n!==18?'<p class="fine">8량 열차 위치는 18량 기준 자료를 비율로 환산한 임시값이에요.</p>':''}
   <button class="ghost" id="report">이 정보가 실제와 달라요</button>`;
 }
+function subRows(t){
+  /* 실제 시각표: 대전 1호선, 대경선(동대구·서대구), 대구 1호선(동대구), 부산 1호선(부산역)·3호선(구포). 서울은 임시값 */
+  const w=wdOf(S.date),day3=w==='토'?'sat':w==='일'?'holiday':'weekday',day2=day3==='weekday'?'weekday':'holiday',rows=[],notes=[];
+  const add=(ln,dir,list)=>{for(const e of list||[])rows.push({ln,dir:e[1]||dir,m:e[0]})};
+  if(S.arr==='대전'&&SUBRT.dj){const st=SUBRT.dj.stations['대전'];add('대전 1호선','판암 방면',st['상행']&&st['상행'][day2]);add('대전 1호선','반석 방면',st['하행']&&st['하행'][day2]);notes.push('대전교통공사 1호선 시간표(2025-09-30), 토요일은 휴일 시간표')}
+  if((S.arr==='동대구'||S.arr==='서대구')&&SUBRT.dg){const st=SUBRT.dg.stations[S.arr];for(const d in st)add('대경선',d,(st[d][day2]||[]).map(e=>[e[0]]));notes.push('코레일 대경선 시각표(2026.9.1.부터)')}
+  if(S.arr==='동대구'&&SUBRT.d1){const st=SUBRT.d1.stations['동대구'];for(const d in st)add('대구 1호선',d,st[d][day3]);notes.push('대구교통공사 열차시각 API(2026-11-30 조회)')}
+  if((S.arr==='부산'||S.arr==='구포')&&SUBRT.bs){const st=SUBRT.bs.stations[S.arr]||{};for(const ln in st)add('부산 '+ln,'',st[ln][day3]);notes.push('부산교통공사 운행정보(2026-07-22 기준), 일요일은 공휴일과 함께 계산')}
+  if(rows.length)return{rows,src:'ok',walk:S.arr==='동대구'?7:S.arr==='부산'?6:9,note:notes.join(' · ')};
+  if(SEOUL_RT.includes(S.arr))return{live:true,walk:8};
+  return null;
+}
+const SEOUL_RT=['서울','용산','영등포','청량리','수서'];
+const LINE_NAME={1001:'1호선',1002:'2호선',1003:'3호선',1004:'4호선',1005:'5호선',1006:'6호선',1007:'7호선',1008:'8호선',1009:'9호선',1063:'경의중앙선',1065:'공항철도',1067:'경춘선',1075:'수인분당선',1077:'신분당선',1032:'GTX-A'};
+const arrMs=t=>dObj(S.date).getTime()-9*3600e3+t.a*60000;
+async function seoulLive(t,walk){
+  const box=$('#swLive');if(!box)return;
+  try{const j=await (await fetch('/api/subway?station='+encodeURIComponent(S.arr))).json();if(!Array.isArray(j.trains))throw 0;
+    const base=Date.parse(j.fetchedAt)||Date.now(),day0=dObj(S.date).getTime()-9*3600e3;
+    const rows=j.trains.map(x=>({ln:LINE_NAME[x.subwayId]||'',dir:x.headTo+'행'+(x.express?' · 급행':''),m:Math.round((base+x.etaSec*1000-day0)/60000)}));
+    if(!$('#swLive'))return;box.outerHTML=pSubwayRows(t,{rows,src:'ok',walk,note:'서울시 실시간 도착정보예요. “○번째 전역”은 정거장당 약 2분으로 환산한 예상이에요.'});
+  }catch(e){if($('#swLive'))box.innerHTML='<div class="empty"><b>실시간 정보를 불러오지 못했어요</b>잠시 뒤 다시 열어 주세요.</div>'}
+}
 function pSubway(t){
-  const tok=++swTok;
-  fillSubway(t,tok);
-  return `<div id="sw" aria-live="polite"><div class="sechead" style="margin-bottom:6px"><h2>${esc(S.arr)}역 지하철</h2></div><p class="fine">지하철 정보를 불러오는 중이에요…</p></div>`;
+  const R=subRows(t);
+  if(R&&R.live){const diff=(arrMs(t)-Date.now())/60000;
+    if(diff<-5||diff>20)return `<div class="sechead" style="margin-bottom:6px"><h2 class="ilab">${IC.subway}${S.arr}역 지하철</h2>${badge('ok')}</div><div class="empty"><b>도착 20분 전부터 실시간으로 보여드려요</b>서울시 실시간 도착정보를 써요. 지금은 도착까지 시간이 남아 있어요.</div>`;
+    setTimeout(()=>seoulLive(t,R.walk),0);
+    return `<div id="swLive"><div class="sechead"><h2 class="ilab">${IC.subway}${S.arr}역 지하철</h2></div><div class="skel"><i style="width:60%"></i><i style="width:40%"></i></div></div>`}
+  return pSubwayRows(t,R);
 }
-function swShell(badges,body){
-  return `<div class="sechead" style="margin-bottom:6px"><h2>${esc(S.arr)}역 지하철</h2><span style="display:flex;gap:6px">${badges}</span></div>${body}
-  <div class="legendkey">${badge('ok')}공식 시간표·실시간 ${badge('ref')}검색 자료 ${badge('est')}계산 결과 ${badge('todo')}데이터 없음 ${DEMO}화면 확인용</div>`;
-}
-async function fillSubway(t,tok){
-  let html;
-  try{html=await buildSubway(t)}catch(e){html=swShell(badge('todo'),'<p class="fine">지하철 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>')}
-  const el=$('#sw');if(tok===swTok&&el)el.innerHTML=html;
-}
-async function buildSubway(t){
-  const [map,dj]=await loadSw(),m=map.stations[S.arr];
-  if(!m||!m.source)return swShell(badge('todo'),`<div class="hero"><p><b>${esc(S.arr)}역 지하철 정보는 준비 중이에요.</b><br>아직 연결된 시간표·실시간 자료가 없어요.</p></div>`);
-  const ready=t.a+m.walk,diff=(JDAY0+t.a*60000-nowMs())/60000;
-  const live=m.source==='seoul'&&diff>=LIVE_WINDOW[0]&&diff<=LIVE_WINDOW[1];
-  let rows=[],mode='tt';
-  if(live){
-    const j=await (await fetch('/api/subway?station='+encodeURIComponent(m.subway))).json();
-    if(!Array.isArray(j.trains))throw new Error('bad response');
-    const base=Date.parse(j.fetchedAt)||Date.now();
-    rows=j.trains.map(x=>({ln:LINE_NAME[x.subwayId]||x.label||'',dir:x.headTo+'행'+(x.express?' · 급행':''),m:Math.round((base+x.etaSec*1000-JDAY0)/60000),kind:x.kind==='exact'?'live':'est'}));
-    mode='live';
-  }else if(m.source==='daejeon'){
-    const st=dj.stations[m.subway]||{},dt=[0,6].includes(new Date(JDATE+'T12:00:00+09:00').getUTCDay())?'holiday':'weekday'; // 토요일은 휴일 시각표로 처리
-    for(const[k,lbl]of[['상행','판암 방면'],['하행','반석 방면']])
-      ((st[k]||{})[dt]||[]).map(x=>x[0]).sort((a,b)=>a-b).filter(x=>x>=t.a).slice(0,4).forEach(x=>rows.push({ln:'1호선',dir:lbl,m:x,kind:'tt'}));
-  }else{
-    return swShell(badge('todo'),`<div class="hero"><p><b>${esc(S.arr)}역은 실시간 정보만 연결돼 있어요.</b><br>도착이 임박한 날(약 ${LIVE_WINDOW[1]}분 전부터)에 보여드려요. 미리 보는 시간표는 아직 없어요.</p></div>`);
-  }
-  rows.sort((x,y)=>x.m-y.m);
-  const f=rows.findIndex(r=>r.m>=ready);
-  if(f<0)return swShell(badge('todo'),`<div class="hero"><p><b>${hm(ready)} 이후에 탈 수 있는 열차를 찾지 못했어요.</b><br>${live?'실시간 목록에 아직 올라오지 않았거나':'시간표에 남은 열차가 없거나'} 막차가 지났을 수 있어요.</p></div>`);
-  const first=rows[f],shown=rows.slice(Math.max(0,f-2),Math.max(0,f-2)+6);
-  const KIND={live:'',est:'<span class="tag">예상</span>',tt:''};
-  const head=badge(mode==='tt'||first.kind==='live'?'ok':'est')+(m.walkSrc==='demo'?DEMO:'');
-  return swShell(head,`<div class="hero"><span class="num" style="font-size:40px">${first.m-t.a}분</span><p>${esc(S.arr)}역 도착(${hm(t.a)}) 뒤 이만큼 지나면 <b>${esc(first.ln)} ${esc(first.dir)}</b> ${hm(first.m)} 열차예요. 역 안에서 걷는 약 ${m.walk}분을 이미 더했어요${m.walkSrc==='demo'?'(임시값)':''}.</p></div>
-  <div class="rows">${shown.map(r=>`<div><span class="mono">${hm(r.m)}</span><span>${esc(r.ln)} · ${esc(r.dir)} · ${r.m>=t.a?(r.m-t.a)+'분 뒤':''}</span>${r.m<ready?'<span class="badge b-todo">놓쳐요</span>':r===first?'<span class="badge b-ok">탈 수 있어요</span>':(KIND[r.kind]||'<span class="tag">여유</span>')}</div>`).join('')}</div>
-  ${m.subway!==S.arr?`<p class="fine">${esc(S.arr)}역과 다른 역이에요. <b>${esc(m.subway)}역</b> 기준이고, 걷는 시간은 ${m.walk}분으로 넉넉히 잡았어요.</p>`:''}
-  <p class="fine">${mode==='live'?'서울시 실시간 도착정보예요. “○번째 전역” 표기는 정거장당 약 2분으로 환산한 예상이에요.':'대전교통공사 시간표(2025-09-30 기준)예요. 토요일은 휴일 시간표로 보며, 공휴일 구분은 반영하지 않았어요.'}</p>`);
+function pSubwayRows(t,R){
+  if(!R)return `<div class="sechead" style="margin-bottom:6px"><h2 class="ilab">${IC.subway}${S.arr}역 지하철</h2>${badge('todo')}</div><div class="empty"><b>이 역은 지하철 정보가 아직 없어요</b>기차역과 같은 곳에 있는 지하철·전철 시간표를 모으는 중이에요.</div>`;
+  const ready=t.a+R.walk,rows=R.rows.filter(r=>r.m>=t.a-10).sort((x,y)=>x.m-y.m);
+  const f=rows.findIndex(r=>r.m>=ready);if(f<0)return `<div class="sechead"><h2 class="ilab">${IC.subway}${S.arr}역 지하철</h2>${badge(R.src==='ok'?'ok':'todo')}</div><div class="empty"><b>도착 뒤 탈 수 있는 열차가 없어요</b>막차가 지났을 수 있어요.</div>`;
+  const shown=rows.slice(Math.max(0,f-2),f+4),first=rows[f];
+  return `<div class="sechead" style="margin-bottom:6px"><h2 class="ilab">${IC.subway}${S.arr}역 지하철</h2><span style="display:flex;gap:6px">${R.src==='ok'?badge('ok'):badge('todo')+DEMO}</span></div>
+  <div class="hero"><span class="num" style="font-size:40px">${first.m-t.a}분</span><p>${S.arr}역 도착(${hm(t.a)}) 뒤 이만큼 지나면 <b>${first.ln} ${first.dir}</b> ${hm(first.m)} 열차예요. <span class="ilab" style="color:var(--mute);font-size:13px">${IC.walk}역 안에서 걷는 약 ${R.walk}분(임시값)을 더했어요.</span></p></div>
+  <details class="more"><summary><span class="ilab">${IC.clock}다음 열차 더 보기</span></summary><div class="in"><div class="rows">${shown.map(r=>`<div><span class="mono">${hm(r.m)}</span><span>${r.ln} · ${r.dir} · ${r.m>=t.a?(r.m-t.a)+'분 뒤':''}</span>${r.m<ready?'<span class="badge b-todo">놓쳐요</span>':r===first?'<span class="badge b-ok">탈 수 있어요</span>':'<span class="tag">여유</span>'}</div>`).join('')}</div>
+  <p class="fine">${R.note}</p>
+  <div class="legendkey">${badge('ok')}공식 시간표 ${badge('ref')}검색 자료 ${badge('est')}계산 결과 ${badge('todo')}데이터 없음 ${DEMO}화면 확인용</div></div></details>`;
 }
 function reportSheet(){
   const which=S.tab==='board'?'dep':'arr',station=which==='dep'?S.dep:S.arr,plat=S[which==='dep'?'pDep':'pArr'];
@@ -704,11 +693,31 @@ function reportSheet(){
        $('#rpOk').onclick=()=>{closeSheet();toast('고마워요. 데모라 제보는 저장되지 않았어요.')}});
 }
 
+/* ---------- 시간표 → 날짜별 열차 + 햇빛 계산 ---------- */
+let TT=null,SUBRT={};
+const IC={"sun": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4\"/></svg>", "moon": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z\"/></svg>", "shade": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 18 0zM12 12v7a2 2 0 0 1-4 0\"/></svg>", "train": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3.5\" width=\"14\" height=\"13\" rx=\"3.5\"/><path d=\"M5 11h14M9 20l-2 1.5M15 20l2 1.5M8.5 14h.01M15.5 14h.01\"/></svg>", "subway": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"3.5\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 10.5h12M9 14h.01M15 14h.01M8 21l1.5-3.5M16 21l-1.5-3.5\"/></svg>", "hand": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10V4a1.5 1.5 0 0 1 3 0v6M15 10.5V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-.5A6 6 0 0 1 5 16.5L3.6 13a1.5 1.5 0 0 1 2.6-1.4L9 15\"/></svg>", "list": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01\"/></svg>", "walk": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13\" cy=\"4.5\" r=\"1.8\"/><path d=\"M10 21l2-6 3 3v3M9 11l3-3 3 3 3 1M12 8l-1 5\"/></svg>", "home": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 11l8-7 8 7M6 9.5V20h12V9.5\"/></svg>", "clock": "<svg class=\"ic\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>"};
+const RAD=Math.PI/180;
+function sunAt(ms,lat,lon){const d=ms/864e5+2440587.5-2451545,g=(357.529+.98560028*d)*RAD,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD,e=(23.439-3.6e-7*d)*RAD;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),gmst=(18.697374558+24.06570982441908*d)%24,H=((gmst*15+lon)*RAD-ra),la=lat*RAD;
+  const alt=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H)),az=(Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(la)-Math.tan(dec)*Math.cos(la))/RAD+180+360)%360;return{alt:alt/RAD,az}}
+const brg=(a,b)=>{const p1=a.lat*RAD,p2=b.lat*RAD,dl=(b.lon-a.lon)*RAD;return(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/RAD+360)%360};
+const fmtS=sec=>{const m=Math.floor(sec/60),n=m>=1440;return hm(m%1440).replace('⁺¹','')+(n?'(익일)':'')};
+function forDate(ds){
+  if(!TT)return[];const wd=wdOf(ds),base=dObj(ds).getTime()-9*3600e3,ST=TT.stations,out=[];
+  for(const t of TT.trains){
+    if(!(t.days==='매일'||t.days.includes(wd)))continue;
+    const sun=[];
+    for(let i=0;i<t.stops.length-1;i++){const[a,ta]=t.stops[i],[b,tb]=t.stops[i+1],A=ST[a],B=ST[b];if(!A||!B)continue;const br=brg(A,B),seg=a+'→'+b;
+      let cur=null;for(let s=ta;s<tb;s+=60){const k=(s-ta)/(tb-ta),p=sunAt(base+s*1e3,A.lat+(B.lat-A.lat)*k,A.lon+(B.lon-A.lon)*k);
+        let side='night';if(p.alt>0){const r=(p.az-br+360)%360;side=r<25||r>335?'front':r>155&&r<205?'back':r<180?'right':'left'}
+        if(cur&&cur[3]===side)cur[2]=Math.min(s+60,tb);else{cur=[seg,s,Math.min(s+60,tb),side];sun.push(cur)}}}
+    out.push({no:t.no,g:t.g,dir:t.dir,stops:t.stops.map(([n,s])=>[n,fmtS(s)]),sun:sun.map(([g,f,to,sd])=>[g,fmtS(f),fmtS(to),sd]),approx:t.stops.some(([n])=>ST[n]&&ST[n].src==='approx')});
+  }
+  return out;
+}
 /* ---------- 시작 ---------- */
 show();
-/* 열차 목록: 서버 함수(TAGO 실시간 조회·햇빛 계산)를 먼저 쓰고, 실패하면 하루치 정적 파일(11/28)로 대신한다 */
-fetch('/api/journeys?date='+JDATE.replace(/-/g,'')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.trains||!j.trains.length)throw 0;return j.trains})
-  .catch(()=>fetch('data/journeys-20261128.json').then(r=>r.json())).then(d=>{D=d;build();show()})
+Promise.all(['data/ktx-gyeongbu.json','data/subway_daejeon.json','data/subway_daegyeong.json','data/subway_daegu1.json','data/subway_busan.json'].map(u=>fetch(u).then(r=>r.json()).catch(()=>null))).then(([k,dj,dg,d1,bs])=>{TT=k;SUBRT={dj,dg,d1,bs};D=forDate(daySet());build();show()})
   .catch(()=>{$('#trains').innerHTML='<div class="empty"><b>시간표를 불러오지 못했어요</b>새로고침해 주세요.</div>'});
 }
 </script>
