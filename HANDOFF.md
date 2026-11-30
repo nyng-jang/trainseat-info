@@ -70,3 +70,10 @@ NOAA 태양 위치 + 구간별 진행 방위(bearing), 맑은 날 가정(날씨 
 - **결과 화면**: 하늘 장면(작게 시작 → 3.2초 자동 재생 → 기차를 끌면 커지며 시각별 상세). 구간표·지하철 시간표는 접기(details).
 - **지하철**: 서울권 5역은 `/api/subway` 실시간(도착 20분 전~5분 후에만), 대전 1호선·대경선·대구 1호선(동대구)·부산 1호선(부산)·3호선(구포)은 `data/` 시각표. `api/daegu.js`는 대구교통공사 열차시각 API(키 없음) 서버 함수 — 아직 화면에서 안 씀.
 - **데이터 재생성**: `python3 tools/build_timetables.py` (원본은 `tools/raw/`). 대구 원본 `daegu_dongdaegu.json`은 브라우저 응답을 옮겨 적은 것이라 `api/daegu.js`로 다시 받아 대조 권장.
+
+## 10. 시간표 자동 갱신 (2026-12-01)
+- `.github/workflows/timetable.yml`: 매일 03:17 KST + 수동 실행. 코레일 게시판 목록 JSON(`/com/userBoard.do?schBcid=ticketTable&mode=list`)을 받아 KTX·대경선 글의 **fileId**가 바뀌면 xlsx를 받아 PR을 만든다. 실패하면 이슈.
+- `tools/fetch_korail.py` → `tools/raw/manifest.json`(버전별 기준일·파일·fileId) 갱신. 운임표·임시·평일/휴일 분리 글은 제외.
+- `tools/build_timetables.py`: 지금 적용 중인 버전 1개 + 미래 버전들만 `data/ktx-gyeongbu-YYYYMMDD.json`, `data/subway_daegyeong-YYYYMMDD.json`으로 만들고 목록을 `data/timetables.json`에 쓴다. 검사: 경부선 150편 이상, 이전 버전 대비 20% 넘게 줄면 실패, 좌표 모르는 역이 생기면 실패.
+- 앱은 `timetables.json`을 읽고 탑승일 기준으로 버전을 고른다(`pickV`). 예전 경로 `data/ktx-gyeongbu.json`도 계속 만든다.
+- 저장소 설정 필요: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
