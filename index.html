@@ -511,7 +511,7 @@ function rResult(){
     <div class="row"><div><small>${S.dep}역</small><span class="tm">${hm(t.d)}</span></div><div class="mid">${dur(t.a-t.d)}<i></i>${t.dir}</div><div style="text-align:end"><small>${S.arr}역</small><span class="tm">${hm(t.a)}</span></div></div>
     <div class="info"><div><small>열차</small><b>${kindOf(t)||t.g}</b></div><div><small>자리</small><b style="font-family:var(--mono)">${S.car}호차 ${S.seat}</b></div><div><small>위치</small><b>${win?'창가':'통로'} · ${sideKo(my)}</b></div></div>`;
   $('#tabs').hidden=true;
-  $('#panel').innerHTML=(S.banOff?'':`<div class="banner" role="note">${IC.seatwarn||''}<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span><b>좌석 좌우는 아직 확인 중이에요.</b> 코레일 좌석배치도를 해석해 A·B를 하행 왼쪽 창으로 계산했어요.</span><button type="button" id="banX" aria-label="안내 닫기">✕</button></div>`)+skyHTML(t)+pSun(t)+`<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--border)">${pSubway(t)}</div>`;
+  $('#panel').innerHTML=(S.banOff?'':`<div class="banner" role="note">${IC.seatwarn||''}<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span><b>좌석 좌우는 아직 확인 중이에요.</b> 코레일 좌석배치도를 해석해 A·B를 하행 왼쪽 창으로 계산했어요.</span><button type="button" id="banX" aria-label="안내 닫기">✕</button></div>`)+skyHTML(t)+pSun(t)+`<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--border)">${pWeather(t)}</div><div style="margin-top:24px;padding-top:22px;border-top:1px solid var(--border)">${pSubway(t)}</div>`;
   for(const b of document.querySelectorAll('[data-plat]'))b.onclick=()=>{const[w,p]=b.dataset.plat.split('|');S[w==='dep'?'pDep':'pArr']=p;save();rResult()};
   if($('#report'))$('#report').onclick=reportSheet;
   startSky(t);
@@ -652,6 +652,27 @@ function subRows(t){
   if(rows.length)return{rows,src:'ok',walk:S.arr==='동대구'?7:S.arr==='부산'?6:9,note:notes.join(' · ')};
   if(SEOUL_RT.includes(S.arr))return{live:true,walk:8};
   return null;
+}
+/* 도착역 우산 알림: /api/weather (기상청 단기예보, 서버에서 KMA_KEY 사용) */
+const PTY={1:'비',2:'비/눈',3:'눈',4:'소나기',5:'빗방울',6:'빗방울·눈날림',7:'눈날림'},SKYN={1:'맑음',3:'구름 많음',4:'흐림'};
+const UMB={need:['우산 챙기세요','#2F5F8A','#E6EFF7'],maybe:['우산 있으면 좋아요','#8A5A12','var(--warnsoft)'],no:['우산 필요 없어요','#2F6B4F','var(--oksoft)']};
+const ICU='<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0zM12 12v7a2 2 0 0 1-4 0M12 3v0"/></svg>';
+function pWeather(t){
+  const st=TT&&TT.stations[S.arr];if(!st)return '';
+  const ms=arrMs(t),k=new Date(ms+9*3600e3),at=k.toISOString().slice(0,16);
+  setTimeout(()=>loadWeather(st,at),0);
+  return `<div id="wxBox"><div class="sechead" style="margin-bottom:6px"><h2 class="ilab">${ICU}${S.arr}역 도착 날씨</h2></div><div class="skel"><i style="width:55%"></i><i style="width:35%"></i></div></div>`;
+}
+async function loadWeather(st,at){
+  const box=$('#wxBox');if(!box)return;const head=b=>`<div class="sechead" style="margin-bottom:6px"><h2 class="ilab">${ICU}${S.arr}역 도착 날씨</h2>${b||''}</div>`;
+  let j=null;try{const r=await fetch(`/api/weather?lat=${st.lat}&lon=${st.lon}&at=${at}`);j=await r.json()}catch(e){}
+  if(!$('#wxBox'))return;
+  if(!j||j.error){box.innerHTML=head(badge('todo'))+'<div class="empty"><b>날씨를 불러오지 못했어요</b>배포된 사이트에서 기상청 예보를 불러와요. 햇빛 계산에는 영향이 없어요.</div>';return}
+  if(j.status==='out_of_range'){box.innerHTML=head(badge('todo'))+'<div class="empty"><b>아직 예보가 없는 날짜예요</b>기상청 단기예보는 약 3일 뒤까지 나와요. 가까워지면 다시 확인해 주세요.</div>';return}
+  if(j.status==='past'){box.innerHTML='';return}
+  const [msg,fg,bg]=UMB[j.umbrella],bits=[j.pty?PTY[j.pty]:(j.sky?SKYN[j.sky]:''),j.pop!=null?`강수확률 ${j.pop}%`:'',j.rain?`강수량 ${j.rain}`:'',j.temp!=null?`${j.temp}°C`:''].filter(Boolean).join(' · ');
+  const f=j.fcst;box.innerHTML=head(badge('ok'))+`<div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:${bg};color:${fg}">${ICU}<div><b style="font-size:17px">${msg}</b><div style="font-size:13px;color:var(--ink);margin-top:2px">${bits}</div></div></div>
+  <p class="fine">기상청 ${j.kind} · ${f.slice(4,6)}/${f.slice(6,8)} ${f.slice(8,10)}시 예보 · ${S.arr}역 5km 격자(${j.nx},${j.ny}) 기준이에요. 발표 ${j.base.slice(8,10)}:${j.base.slice(10,12)}</p>`;
 }
 const SEOUL_RT=['서울','용산','영등포','청량리','수서'];
 const LINE_NAME={1001:'1호선',1002:'2호선',1003:'3호선',1004:'4호선',1005:'5호선',1006:'6호선',1007:'7호선',1008:'8호선',1009:'9호선',1063:'경의중앙선',1065:'공항철도',1067:'경춘선',1075:'수인분당선',1077:'신분당선',1032:'GTX-A'};
