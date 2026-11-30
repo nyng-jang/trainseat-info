@@ -3,6 +3,7 @@ name: 코레일 시간표 확인
 # 매일 03:17(KST)에 코레일 "열차운임/시간표" 게시판을 확인해서
 # KTX·대경선 시간표 파일이 새로 올라오거나 바뀌면 data/를 다시 만들어 PR로 올린다.
 # 머지는 사람이 확인한 뒤에 한다. 변환 검사에 실패하면 이슈를 연다.
+# PR은 저장소 주인에게 리뷰 요청·담당자 지정, 이슈는 담당자 지정 → GitHub 알림(앱 푸시·메일)이 간다.
 on:
   schedule:
     - cron: '17 18 * * *'
@@ -43,6 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SUMMARY: ${{ steps.fetch.outputs.summary }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           export TZ=Asia/Seoul
           br="timetable/$(date +%Y%m%d)"
@@ -55,14 +57,15 @@ jobs:
           git push -f origin "$br"
           body=$(printf '코레일 열차운임/시간표 게시판에서 바뀐 파일을 받았어요.\n\n%s\n\n### 변환 결과\n```\n%s\n```\n\n머지하면 Vercel에 배포돼요. 기준일이 미래인 시간표는 그날부터 적용돼요.' "$SUMMARY" "$(cat /tmp/build.log)")
           gh pr view "$br" >/dev/null 2>&1 && gh pr edit "$br" --body "$body" || \
-            gh pr create --base main --head "$br" --title "코레일 시간표 갱신 $(date +%Y-%m-%d)" --body "$body"
+            gh pr create --base main --head "$br" --assignee "$OWNER" --reviewer "$OWNER" --title "코레일 시간표 갱신 $(date +%Y-%m-%d)" --body "$body"
 
       - name: 실패하면 이슈 열기
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --title "시간표 자동 확인 실패 $(date +%Y-%m-%d)" \
+          export TZ=Asia/Seoul
+          gh issue create --assignee "${{ github.repository_owner }}" --title "시간표 자동 확인 실패 $(date +%Y-%m-%d)" \
             --body "실행 기록: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           코레일 접속이 막혔거나, 엑셀 양식이 바뀌어 검사(열차 수·역 좌표)를 통과하지 못했을 수 있어요."
