@@ -2,8 +2,17 @@
   "appId": "kr.nyng.trainseat",
   "appName": "기차 탑승 도우미",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
+  "android": {
+    "allowMixedContent": false
+  },
   "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_stat_train", "iconColor": "#C2571A" }
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_train",
+      "iconColor": "#C2571A"
+    }
+  },
+  "server": {
+    "url": "https://trainseat-info.vercel.app",
+    "cleartext": false
   }
 }

@@ -79,7 +79,7 @@ NOAA 태양 위치 + 구간별 진행 방위(bearing), 맑은 날 가정(날씨 
 - 저장소 설정 필요: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 
 ## 11. 안드로이드 앱 (2026-12-01)
-- `mobile/`: Capacitor 8. `npm run sync` = ../index.html을 www/로 복사 + `cap sync android`. 데이터·API는 `https://trainseat-info.vercel.app`에서 받는다(`NATIVE`/`BASE` 상수, `vercel.json` CORS는 origin `https://localhost`만 허용).
+- `mobile/`: Capacitor 8. **화면도 사이트에서 불러온다**(`capacitor.config.json`의 `server.url`). 그래서 index.html·data 수정은 머지·배포만 되면 앱에 바로 반영되고, APK 재설치는 네이티브(알림음·플러그인·권한)를 바꿀 때만 필요. 인터넷 없으면 화면이 안 뜬다. 플레이스토어 심사 땐 이 방식 재검토. `npm run sync` = ../index.html을 www/로 복사(예비용) + `cap sync android`. 데이터·API는 `https://trainseat-info.vercel.app`에서 받는다(`NATIVE`/`BASE` 상수, `vercel.json` CORS는 origin `https://localhost`만 허용).
 - 알림: `@capacitor/local-notifications`. 알림음별 채널 `tbh_chime/bell/soft`(res/raw/*.wav). 알림 id 901 브리핑(출발 60분 전), 902 탑승(5분 전), 903 도착 깨우기. 여정 하나만 예약(같은 id 덮어씀).
 - 캘린더: 자체 플러그인 `CalendarIntentPlugin.java`(ACTION_INSERT, 권한 없음).
 - 빌드: `.github/workflows/android.yml` → main 반영 시 `android-latest` 릴리스에 `trainseat.apk`. 서명은 저장소의 공용 디버그 키(`debug-shared.keystore`, 비밀 아님). 플레이스토어용은 별도 릴리스 키를 Secret으로.
