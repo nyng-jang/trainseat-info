@@ -290,6 +290,11 @@ details.more{margin-top:14px;border:1px solid var(--border);border-radius:12px;b
       <div class="tabs" role="tablist" id="tabs"></div>
       <div class="panel" id="panel" role="tabpanel"></div>
     </section>
+    <section class="screen" id="settings" aria-labelledby="h-settings">
+      <h1 id="h-settings">설정</h1>
+      <p class="lede">이 기기에만 저장돼요.</p>
+      <div id="setBody"></div>
+    </section>
   </div>
 </div>
 
@@ -374,6 +379,7 @@ function toast(msg,action,fn){
 function go(id,replace){if(replace)history.replaceState(null,'','#'+id);else location.hash=id}
 function show(){
   let id=(location.hash||'#journey').slice(1);
+  if(id==='settings')return showSettings();
   if(!ORDER.includes(id))id='journey';
   if((id==='seat'||id==='result')&&!curTrain())id='train';
   if(id==='result'&&(!S.car||!S.seat))id='seat';
@@ -382,13 +388,23 @@ function show(){
   const i=ORDER.indexOf(id);
   $('#steptxt').textContent=`${i+1} / 4`;
   document.querySelectorAll('#progress i').forEach((b,j)=>b.classList.toggle('on',j<=i));
-  $('#back').hidden=i===0;
+  $('#back').hidden=i===0;$('#gear').hidden=i!==0;$('#steptxt').hidden=false;$('#progress').style.visibility='';
   scrollTo(0,0);
+  $('#foot').style.display='';$('#back').setAttribute('aria-label','이전 단계로');
   ({journey:rJourney,train:rTrain,seat:rSeat,result:rResult})[id]();
   const h=document.querySelector(`#${id} h1`);h.setAttribute('tabindex','-1');h.focus({preventScroll:true});
 }
 addEventListener('hashchange',show);
-$('#back').onclick=()=>{const i=ORDER.indexOf(cur);go(ORDER[i-1])};
+$('#back').onclick=()=>{if(cur==='settings'){history.length>1&&fromApp?history.back():go('journey',true);return}const i=ORDER.indexOf(cur);go(ORDER[i-1])};
+let fromApp=false;
+function showSettings(){
+  const prev=cur;cur='settings';
+  for(const s of document.querySelectorAll('.screen')){s.classList.toggle('on',s.id==='settings');s.classList.remove('rev')}
+  $('#back').hidden=false;$('#back').setAttribute('aria-label','시작 화면으로');$('#gear').hidden=true;$('#steptxt').hidden=true;$('#progress').style.visibility='hidden';
+  foot('');$('#foot').style.display='none';
+  scrollTo(0,0);rSettings();
+  const h=$('#h-settings');h.setAttribute('tabindex','-1');h.focus({preventScroll:true});
+}
 function foot(html,bind){$('#footIn').innerHTML=html;bind&&bind()}
 
 /* ---------- 1. 여정 ---------- */
@@ -761,21 +777,18 @@ function bindPref(root){
   root.querySelectorAll('[data-pseat]').forEach(b=>b.onclick=()=>{S.pSeat=b.dataset.pseat;save();root.querySelectorAll('[data-pseat]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   root.querySelectorAll('[data-pwake]').forEach(b=>b.onclick=()=>{S.aArrMin=+b.dataset.pwake;save();root.querySelectorAll('[data-pwake]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 }
-function settingsSheet(){
-  S.snd=S.snd||'chime';
-  openSheet(`<h3 id="sheetTitle">설정</h3><p class="sub">이 기기에만 저장돼요.</p>
-   <p class="sub" style="margin:14px 0 0;font-weight:600;color:var(--ink)">알림음 <small style="color:var(--faint);font-weight:400">눌러서 들어보기</small></p>
-   <div class="snd" role="radiogroup" style="margin:10px 0 18px">${Object.entries(SOUNDS).map(([k,[n]])=>`<button class="chip" role="radio" data-snd="${k}" aria-pressed="${S.snd===k}">${n}</button>`).join('')}</div>
-   ${prefHTML()}
-   <details class="more" style="margin-top:4px"><summary><span class="ilab">${IC.list}이 앱이 쓰는 데이터</span></summary><div class="in"><div class="srcs">${SOURCES.map(([a,b,c])=>`<div><b>${a}</b>${badge(c)}<small>${b}</small></div>`).join('')}</div></div></details>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="ghost" id="setOnb" style="margin:0">사용법 다시 보기</button><button class="ghost" id="setReset" style="margin:0">저장 기록 지우기</button></div>
-   <button class="cta" id="setOk">완료</button>`,
-  ()=>{const sh=$('#sheet');bindPref(sh);
-    sh.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.snd=b.dataset.snd;save();sh.querySelectorAll('[data-snd]').forEach(x=>x.setAttribute('aria-pressed',x===b));playSound(S.snd)});
-    $('#setOk').onclick=()=>{closeSheet();show()};
-    $('#setOnb').onclick=()=>{closeSheet();onboarding()};
-    $('#setReset').onclick=()=>{const old=recent;recent=[];save();closeSheet();show();toast('내 여정 기록을 지웠어요','되돌리기',()=>{recent=old;save();show()})};
-  });
+function rSettings(){
+  S.snd=S.snd||'chime';const el=$('#setBody');
+  const H=t=>`<h2 class="ilab" style="margin:26px 0 10px;font-size:15px">${t}</h2>`;
+  el.innerHTML=`${H(IC.bell+'알림음')}<p class="help" style="margin:-4px 0 10px">눌러서 들어볼 수 있어요.</p>
+   <div class="snd" role="radiogroup" aria-label="알림음">${Object.entries(SOUNDS).map(([k,[n]])=>`<button class="chip" role="radio" data-snd="${k}" aria-pressed="${S.snd===k}">${n}</button>`).join('')}</div>
+   ${H(IC.sun+'내 취향')}<div style="display:grid;gap:6px">${prefHTML()}</div>
+   ${H(IC.list+'이 앱이 쓰는 데이터')}<div class="srcs">${SOURCES.map(([a,b,c])=>`<div><b>${a}</b>${badge(c)}<small>${b}</small></div>`).join('')}</div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:24px 0 8px"><button class="ghost" id="setOnb" style="margin:0">사용법 다시 보기</button><button class="ghost" id="setReset" style="margin:0">저장 기록 지우기</button></div>`;
+  bindPref(el);
+  el.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.snd=b.dataset.snd;save();el.querySelectorAll('[data-snd]').forEach(x=>x.setAttribute('aria-pressed',x===b));playSound(S.snd)});
+  $('#setOnb').onclick=onboarding;
+  $('#setReset').onclick=()=>{const old=recent;recent=[];save();toast('내 여정 기록을 지웠어요','되돌리기',()=>{recent=old;save()})};
 }
 function onboarding(){
   let step=0;const el=document.createElement('div');el.className='onb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','처음 사용 안내');document.body.appendChild(el);
@@ -875,7 +888,7 @@ function forDate(ds){
   return out;
 }
 /* ---------- 시작 ---------- */
-$('#gear').onclick=settingsSheet;
+$('#gear').onclick=()=>{fromApp=true;go('settings')};
 if(!S.onb)setTimeout(onboarding,0);
 show();
 Promise.all(['data/ktx-gyeongbu.json','data/subway_daejeon.json','data/subway_daegyeong.json','data/subway_daegu1.json','data/subway_busan.json'].map(u=>fetch(u).then(r=>r.json()).catch(()=>null))).then(([k,dj,dg,d1,bs])=>{TT=k;SUBRT={dj,dg,d1,bs};D=forDate(daySet());build();show()})
