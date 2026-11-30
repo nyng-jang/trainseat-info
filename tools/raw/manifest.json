@@ -1,8 +1,20 @@
 {
  "ktx": [
-  {"from": "2026-11-01", "file": "ktx_timetable_20261101.xlsx", "fileId": "unknown", "title": "KTX 시간표(2026. 11. 1. 기준)", "regdt": "2026-09-16"}
+  {
+   "from": "2026-11-01",
+   "file": "ktx_timetable_20261101.xlsx",
+   "fileId": "jfile/202610/13/202610131a130b1ac0b200.xlsx",
+   "title": "KTX 시간표(2026. 11. 1. 기준)",
+   "regdt": "2026-09-16"
+  }
  ],
  "daegyeong": [
-  {"from": "2026-09-01", "file": "daegyeong_20260901.xlsx", "fileId": "unknown", "title": "대경선 전동열차 시각표(2026.9.1.부터)", "regdt": "2026-08-26"}
+  {
+   "from": "2026-09-01",
+   "file": "daegyeong_20260901.xlsx",
+   "fileId": "jfile/202608/28/202608281a045c8597c240.xlsx",
+   "title": "대경선 전동열차 시각표(2026.9.1.부터)",
+   "regdt": "2026-08-26"
+  }
  ]
 }
