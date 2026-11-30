@@ -7,30 +7,41 @@ def hms(v):
     if isinstance(v,dt.datetime): return v.hour*3600+v.minute*60+v.second
     if isinstance(v,(int,float)) and 0<v<1.5: return round(v*86400)
     return None
+import sys
+MAN=json.load(open(U+'manifest.json',encoding='utf-8'))
+KST=dt.timezone(dt.timedelta(hours=9));TODAY=dt.datetime.now(KST).date().isoformat()
+def live(vs):
+    """지금 적용 중인 버전 1개 + 앞으로 적용될 버전들만 남긴다."""
+    vs=sorted(vs,key=lambda v:v['from']);past=[v for v in vs if v['from']<=TODAY]
+    return (past[-1:] if past else [])+[v for v in vs if v['from']>TODAY]
+def check(ok,msg):
+    if not ok: sys.exit('검사 실패: '+msg)
 # ---- KTX 경부선
-wb=openpyxl.load_workbook(U+'ktx_timetable_20261101.xlsx',read_only=True,data_only=True)
-rows=list(wb['경부선'].iter_rows(values_only=True))
-hdr=next(i for i,r in enumerate(rows) if r and '열차번호' in [str(x).strip() if x else '' for x in r])
-H=[str(x).strip() if x else '' for x in rows[hdr]]
-idx=[i for i,x in enumerate(H) if x=='열차번호']
-trains=[]
-for start,dirn in zip(idx,['하행','상행']):
-    end=next((j for j in range(start+1,len(H)) if H[j].startswith('비고')),len(H))
-    names=H[start+2:end]
-    for r in rows[hdr+3:]:
-        if not r or r[start] in (None,''): continue
-        no=str(r[start]).strip()
-        if not no.isdigit(): continue
-        g=str(r[start+1]).strip(); days=str(r[end] or '').strip()
-        stops=[]
-        for k,n in enumerate(names):
-            s=hms(r[start+2+k])
-            if s: stops.append([n,s])
-        # 자정 넘김
-        for k in range(1,len(stops)):
-            while stops[k][1]<stops[k-1][1]: stops[k][1]+=86400
-        if len(stops)>=2: trains.append({'no':no.zfill(5),'g':g,'dir':dirn,'days':days,'stops':stops})
-print('KTX trains',len(trains),{t['g'] for t in trains},{t['days'] for t in trains})
+def parse_ktx(fn):
+    wb=openpyxl.load_workbook(U+fn,read_only=True,data_only=True)
+    check('경부선' in wb.sheetnames,f'{fn}에 경부선 시트가 없어요 ({wb.sheetnames})')
+    rows=list(wb['경부선'].iter_rows(values_only=True))
+    hdr=next(i for i,r in enumerate(rows) if r and '열차번호' in [str(x).strip() if x else '' for x in r])
+    H=[str(x).strip() if x else '' for x in rows[hdr]]
+    idx=[i for i,x in enumerate(H) if x=='열차번호']
+    check(len(idx)==2,f'{fn}: 열차번호 열이 2개(하행/상행)가 아니에요')
+    trains=[]
+    for start,dirn in zip(idx,['하행','상행']):
+        end=next((j for j in range(start+1,len(H)) if H[j].startswith('비고')),len(H))
+        names=H[start+2:end]
+        for r in rows[hdr+3:]:
+            if not r or r[start] in (None,''): continue
+            no=str(r[start]).strip()
+            if not no.isdigit(): continue
+            g=str(r[start+1]).strip(); days=str(r[end] or '').strip()
+            stops=[]
+            for k,n in enumerate(names):
+                s=hms(r[start+2+k])
+                if s: stops.append([n,s])
+            for k in range(1,len(stops)):
+                while stops[k][1]<stops[k-1][1]: stops[k][1]+=86400
+            if len(stops)>=2: trains.append({'no':no.zfill(5),'g':g,'dir':dirn,'days':days,'stops':stops})
+    return trains
 # ---- 역 좌표 (코레일 철도역 CSV) + 누락역 보충
 b=open(U+'korail_stations_20250711.csv','rb').read()
 try: txt=b.decode('utf-8-sig')
@@ -38,33 +49,60 @@ except: txt=b.decode('cp949')
 C={r['역이름'].removesuffix('역'):(float(r['위도좌표']),float(r['경도좌표'])) for r in csv.DictReader(txt.splitlines())}
 ALIAS={'김천구미':'김천(구미)','경주':'신경주'}
 EXTRA={'김천구미':(36.1136,128.1806),'수서':(37.4876,127.1018),'동탄':(37.2001,127.0958),'평택지제':(36.9915,127.0856),'서대구':(35.8807,128.5394)}  # 코레일 CSV에 없거나(수서·동탄·평택지제·서대구) 좌표가 0인 역(김천(구미)): 공개 지도 기준 근사값(참고)
-st={}
-for n in sorted({s[0] for t in trains for s in t['stops']}):
-    k=ALIAS.get(n,n)
-    if k in C and C[k][0]>1 and C[k][1]>1: st[n]={'lat':C[k][0],'lon':C[k][1],'src':'korail'}
-    elif n in EXTRA: st[n]={'lat':EXTRA[n][0],'lon':EXTRA[n][1],'src':'approx'}
-    else: print('NO COORD',n)
-json.dump({'_meta':{'source':'코레일 KTX 시간표(2026.11.1 기준) 경부선 시트','days':'매일/요일 문자열 그대로','time':'자정 기준 초, 익일은 86400 이상'},'stations':st,'trains':trains},open('data/ktx-gyeongbu.json','w'),ensure_ascii=False,separators=(',',':'))
+INDEX={'ktx':[],'daegyeong':[]};prev=None
+for v in live(MAN['ktx']):
+    trains=parse_ktx(v['file'])
+    print('KTX',v['from'],len(trains),{t['g'] for t in trains},{t['days'] for t in trains})
+    check(len(trains)>=150,f"{v['title']}: 경부선 열차가 {len(trains)}편뿐이에요 (양식이 바뀌었을 수 있어요)")
+    if prev: check(len(trains)>=prev*0.8,f"{v['title']}: 열차 수가 {prev}→{len(trains)}로 20% 넘게 줄었어요")
+    prev=len(trains)
+    st={}
+    for n in sorted({s[0] for t in trains for s in t['stops']}):
+        k=ALIAS.get(n,n)
+        if k in C and C[k][0]>1 and C[k][1]>1: st[n]={'lat':C[k][0],'lon':C[k][1],'src':'korail'}
+        elif n in EXTRA: st[n]={'lat':EXTRA[n][0],'lon':EXTRA[n][1],'src':'approx'}
+        else: check(False,f"{v['title']}: 좌표를 모르는 역 '{n}'이 생겼어요 (tools/build_timetables.py EXTRA에 추가 필요)")
+    out='data/ktx-gyeongbu-'+v['from'].replace('-','')+'.json'
+    json.dump({'_meta':{'source':'코레일 '+v['title']+' 경부선 시트','from':v['from'],'days':'매일/요일 문자열 그대로','time':'자정 기준 초, 익일은 86400 이상'},'stations':st,'trains':trains},open(out,'w'),ensure_ascii=False,separators=(',',':'))
+    INDEX['ktx'].append({'from':v['from'],'file':out,'title':v['title']})
 # ---- 대경선 (동대구·서대구 출발)
-wb=openpyxl.load_workbook(U+'daegyeong_20260901.xlsx',read_only=True,data_only=True)
-out={}
-for ws in wb.worksheets:
-    day='weekday' if '평일' in ws.title else 'holiday'
-    dirn='구미 방면' if '상' in ws.title else '경산 방면'
-    rows=list(ws.iter_rows(values_only=True))
-    dest=rows[2]
-    for i,r in enumerate(rows):
-        n=str(r[0] or '').strip()
-        if n in ('동대구','서대구'):
-            dep=rows[i+1] if i+1<len(rows) else r
-            for c in range(1,len(r)):
-                s=hms(dep[c]) or hms(r[c])
-                if s: out.setdefault(n,{}).setdefault(dirn,{}).setdefault(day,[]).append([s//60,str(dest[c] or '').strip()])
-for n in out:
-    for d in out[n]:
-        for k in out[n][d]: out[n][d][k].sort()
-json.dump({'_meta':{'source':'코레일 대경선 전동열차 시각표(2026.9.1.부터)','note':'[분(0시=0), 종착역], 출발 기준'},'line':'대경선','stations':out},open('data/subway_daegyeong.json','w'),ensure_ascii=False,separators=(',',':'))
-print({n:{d:{k:len(v) for k,v in x.items()} for d,x in o.items()} for n,o in out.items()})
+def parse_dg(fn):
+    wb=openpyxl.load_workbook(U+fn,read_only=True,data_only=True)
+    out={}
+    for ws in wb.worksheets:
+        day='weekday' if '평일' in ws.title else 'holiday'
+        dirn='구미 방면' if '상' in ws.title else '경산 방면'
+        rows=list(ws.iter_rows(values_only=True))
+        dest=rows[2]
+        for i,r in enumerate(rows):
+            n=str(r[0] or '').strip()
+            if n in ('동대구','서대구'):
+                dep=rows[i+1] if i+1<len(rows) else r
+                for c in range(1,len(r)):
+                    s=hms(dep[c]) or hms(r[c])
+                    if s: out.setdefault(n,{}).setdefault(dirn,{}).setdefault(day,[]).append([s//60,str(dest[c] or '').strip()])
+    for n in out:
+        for d in out[n]:
+            for k in out[n][d]: out[n][d][k].sort()
+    return out
+for v in live(MAN['daegyeong']):
+    out=parse_dg(v['file'])
+    cnt={n:{d:{k:len(x) for k,x in o.items()} for d,o in m.items()} for n,m in out.items()}
+    print('대경선',v['from'],cnt)
+    check({'동대구','서대구'}<=set(out),f"{v['title']}: 동대구·서대구 시각을 찾지 못했어요")
+    check(all(len(x)>=20 for m in out.values() for o in m.values() for x in o.values()),f"{v['title']}: 시각이 너무 적은 방면이 있어요 {cnt}")
+    fn='data/subway_daegyeong-'+v['from'].replace('-','')+'.json'
+    json.dump({'_meta':{'source':'코레일 '+v['title'],'from':v['from'],'note':'[분(0시=0), 종착역], 출발 기준'},'line':'대경선','stations':out},open(fn,'w'),ensure_ascii=False,separators=(',',':'))
+    INDEX['daegyeong'].append({'from':v['from'],'file':fn,'title':v['title']})
+json.dump({'_meta':{'note':'tools/build_timetables.py가 만든 버전 목록. 탑승일 기준으로 from이 그 날짜 이하인 가장 최근 버전을 쓴다'},**INDEX},open('data/timetables.json','w'),ensure_ascii=False,indent=1)
+# 예전 경로 호환(지금 적용 중인 버전)
+import shutil
+shutil.copy(INDEX['ktx'][0]['file'],'data/ktx-gyeongbu.json');shutil.copy(INDEX['daegyeong'][0]['file'],'data/subway_daegyeong.json')
+# 목록에서 빠진 예전 버전 파일 정리
+import glob,os
+keep={x['file'] for x in INDEX['ktx']+INDEX['daegyeong']}
+for f in glob.glob('data/ktx-gyeongbu-*.json')+glob.glob('data/subway_daegyeong-*.json'):
+    if f not in keep: os.remove(f);print('removed',f)
 # ---- 대구 1호선 동대구역 (대구교통공사 열차시각 Open API, 키 없음, 2026-11-30 조회 원본: tools/raw/daegu_dongdaegu.json)
 import re
 raw=json.load(open('tools/raw/daegu_dongdaegu.json'))
