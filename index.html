@@ -177,6 +177,14 @@ details.more{margin-top:14px;border:1px solid var(--border);border-radius:12px;b
 .doorbar .door.go{border:2px solid var(--blue);background:var(--bluesoft);color:var(--blue)}
 .doorbar .door.no{visibility:hidden}
 .snd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.onb{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:24px 20px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto}
+.onb .dots{display:flex;gap:6px;justify-content:center;margin-bottom:20px}.onb .dots i{width:7px;height:7px;border-radius:9px;background:var(--border2);transition:width .25s}.onb .dots i.on{width:22px;background:var(--ink)}
+.onb .pane{flex:1;animation:fu .35s ease both}@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.onb .step{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)}.onb .step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;font:600 13px var(--mono)}
+.pref{display:grid;gap:8px;margin:10px 0 18px}.pref.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}.pref.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pref .chip{min-height:52px;line-height:1.3;padding:6px}.pref .chip small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.srcs{display:grid;gap:0;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}.srcs>div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;font-size:13px}.srcs>div+div{border-top:1px solid var(--border)}.srcs small{grid-column:1/-1;color:var(--mute);font-size:12px}
+@media (prefers-reduced-motion:reduce){.onb .pane{animation:none}}
 /* 하늘 장면: 작은 띠로 시작 → 기차를 끌면 커짐 */
 .sky{position:relative;height:172px;border-radius:18px 18px 0 0;overflow:hidden;margin-top:20px;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:height .7s cubic-bezier(.34,1.35,.64,1)}
 .sky.big{height:min(46vh,380px)}
@@ -226,7 +234,7 @@ details.more{margin-top:14px;border:1px solid var(--border);border-radius:12px;b
     <div class="bar1">
       <button class="back" id="back" aria-label="이전 단계로" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       <span class="brand">기차 탑승 도우미</span><span class="demo" style="margin-left:6px">데모</span>
-      <span class="steptxt" id="steptxt">1 / 4</span>
+      <span class="steptxt" id="steptxt">1 / 4</span><button class="back" id="gear" aria-label="설정" style="margin:0 -10px 0 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
     </div>
     <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </header>
@@ -480,7 +488,8 @@ function rSeat(){
   const order=[lw,la,ra,rw];
   const all=sunFor(t,lw).pieces,lm=sideMins(all,'left'),rm=sideMins(all,'right'),mx=Math.max(lm,rm,1);
   const col=S.seat?S.seat.slice(-1):'',{my}=col?sunFor(t,col):{my:null};
-  $('#cmp').innerHTML=[['left',lm,L],['right',rm,R]].map(([s,m,ls])=>`<div class="cb ${s===my?'me':''}"><span>${sideKo(s)} 창 (${ls.split('').join('·')})</span><span class="track"><i style="width:${m/mx*100}%"></i></span><span class="v">${dur(m)}</span></div>`).join('');
+  const rec=lm===rm||S.pSun==='any'||!S.pSun?null:(S.pSun==='avoid')===(lm<rm)?'left':'right';
+  $('#cmp').innerHTML=[['left',lm,L],['right',rm,R]].map(([s,m,ls])=>`<div class="cb ${s===my?'me':''}"><span>${sideKo(s)} 창 (${ls.split('').join('·')})${s===rec?' <span class="badge b-ok">추천</span>':''}</span><span class="track"><i style="width:${m/mx*100}%"></i></span><span class="v">${dur(m)}</span></div>`).join('');
   const hasCar=!!S.car;$('#seatwrap').style.display=hasCar?'':'none';$('#mapLabel').parentElement.style.display=hasCar?'':'none';
   if(!hasCar&&!$('#carHint'))$('#seatwrap').insertAdjacentHTML('beforebegin','<div class="empty" id="carHint" style="margin-top:12px"><b>호차를 먼저 골라주세요</b>예매한 호차를 누르면 좌석표가 열려요.</div>');
   if(hasCar&&$('#carHint'))$('#carHint').remove();
@@ -726,6 +735,62 @@ function alertSheet(t){
     $('#aIcs').onclick=()=>{sync();const blob=new Blob([icsFor(t)],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`ktx-${S.date}-${t.nos[0]}.ics`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('캘린더 파일을 받았어요. 열어서 추가해 주세요')};
   });
 }
+/* 설정 · 온보딩 · 선호도 */
+const PREF_SUN=[['avoid','햇빛 피하기','그늘진 쪽 추천'],['any','상관없어요','추천 안 함'],['like','햇빛 좋아요','해 드는 쪽 추천']];
+const PREF_SEAT=[['window','창가','A·D열'],['aisle','통로','B·C열'],['any','상관없어요','']];
+const SOURCES=[
+ ['KTX 열차 시각','코레일 KTX 시간표(2026.11.1 기준), 경부선 248편','ok'],
+ ['역 좌표','코레일 철도역 정보 CSV(2025.7.11). 김천구미·수서·동탄·평택지제·서대구는 근사값','ref'],
+ ['태양 위치','날짜·시각별 계산(NOAA 근사식), 맑은 날 가정','est'],
+ ['좌석 좌우·출입문','코레일 좌석배치도 해석. 탑승으로 확인 전','ref'],
+ ['도착 날씨','기상청 단기예보 조회서비스(초단기·단기), 5km 격자','ok'],
+ ['서울 지하철','서울 열린데이터광장 실시간 도착정보(서울·용산·영등포·청량리·수서)','ok'],
+ ['대전 1호선','대전교통공사 시간표(2025.9.30)','ok'],
+ ['대경선','코레일 전동열차 시각표(2026.9.1부터)','ok'],
+ ['대구 1호선','대구교통공사 열차시각 API(2026.11.30 조회)','ok'],
+ ['부산 1·3호선','부산교통공사 운행정보(2026.7.22 기준)','ok'],
+ ['역 안 걷는 시간','6~9분 임시값','todo']];
+const prefLine=()=>`${(PREF_SUN.find(x=>x[0]===S.pSun)||PREF_SUN[1])[1]} · ${(PREF_SEAT.find(x=>x[0]===S.pSeat)||PREF_SEAT[2])[1]}`;
+function prefHTML(){
+  return `<p class="sub" style="margin:4px 0 0;font-weight:600;color:var(--ink)">햇빛</p><div class="pref cols3" role="radiogroup" aria-label="햇빛 선호">${PREF_SUN.map(([k,n,s])=>`<button class="chip" role="radio" data-psun="${k}" aria-pressed="${S.pSun===k}">${n}<small>${s}</small></button>`).join('')}</div>
+  <p class="sub" style="margin:0;font-weight:600;color:var(--ink)">좌석</p><div class="pref cols3" role="radiogroup" aria-label="좌석 선호">${PREF_SEAT.map(([k,n,s])=>`<button class="chip" role="radio" data-pseat="${k}" aria-pressed="${S.pSeat===k}">${n}<small>${s||'&nbsp;'}</small></button>`).join('')}</div>
+  <p class="sub" style="margin:0;font-weight:600;color:var(--ink)">도착 깨우기 기본값</p><div class="pref cols3" role="radiogroup" aria-label="도착 알림 시각">${[5,10,15].map(m=>`<button class="chip" role="radio" data-pwake="${m}" aria-pressed="${(S.aArrMin||10)===m}">${m}분 전</button>`).join('')}</div>`;
+}
+function bindPref(root){
+  root.querySelectorAll('[data-psun]').forEach(b=>b.onclick=()=>{S.pSun=b.dataset.psun;save();root.querySelectorAll('[data-psun]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  root.querySelectorAll('[data-pseat]').forEach(b=>b.onclick=()=>{S.pSeat=b.dataset.pseat;save();root.querySelectorAll('[data-pseat]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  root.querySelectorAll('[data-pwake]').forEach(b=>b.onclick=()=>{S.aArrMin=+b.dataset.pwake;save();root.querySelectorAll('[data-pwake]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+}
+function settingsSheet(){
+  S.snd=S.snd||'chime';
+  openSheet(`<h3 id="sheetTitle">설정</h3><p class="sub">이 기기에만 저장돼요.</p>
+   <p class="sub" style="margin:14px 0 0;font-weight:600;color:var(--ink)">알림음 <small style="color:var(--faint);font-weight:400">눌러서 들어보기</small></p>
+   <div class="snd" role="radiogroup" style="margin:10px 0 18px">${Object.entries(SOUNDS).map(([k,[n]])=>`<button class="chip" role="radio" data-snd="${k}" aria-pressed="${S.snd===k}">${n}</button>`).join('')}</div>
+   ${prefHTML()}
+   <details class="more" style="margin-top:4px"><summary><span class="ilab">${IC.list}이 앱이 쓰는 데이터</span></summary><div class="in"><div class="srcs">${SOURCES.map(([a,b,c])=>`<div><b>${a}</b>${badge(c)}<small>${b}</small></div>`).join('')}</div></div></details>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="ghost" id="setOnb" style="margin:0">사용법 다시 보기</button><button class="ghost" id="setReset" style="margin:0">저장 기록 지우기</button></div>
+   <button class="cta" id="setOk">완료</button>`,
+  ()=>{const sh=$('#sheet');bindPref(sh);
+    sh.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.snd=b.dataset.snd;save();sh.querySelectorAll('[data-snd]').forEach(x=>x.setAttribute('aria-pressed',x===b));playSound(S.snd)});
+    $('#setOk').onclick=()=>{closeSheet();show()};
+    $('#setOnb').onclick=()=>{closeSheet();onboarding()};
+    $('#setReset').onclick=()=>{const old=recent;recent=[];save();closeSheet();show();toast('내 여정 기록을 지웠어요','되돌리기',()=>{recent=old;save();show()})};
+  });
+}
+function onboarding(){
+  let step=0;const el=document.createElement('div');el.className='onb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','처음 사용 안내');document.body.appendChild(el);
+  const STEPS=[
+   ()=>`<div class="pane"><p class="kicker">반가워요</p><h1 style="margin:0 0 6px">기차 좌석,<br>햇빛부터 확인하세요</h1><p class="lede">예매한 열차와 좌석을 고르면 달리는 동안 내 창으로 해가 언제 드는지 보여드려요.</p>
+     ${[['역과 날짜, 출발 시각을 골라요',IC.cal],['예매한 열차를 골라요',IC.train],['호차와 좌석을 눌러요',IC.door],['내 창 햇빛, 도착 날씨, 지하철, 타는 곳을 봐요',IC.sun]].map(([s,i],k)=>`<div class="step"><span class="n">${k+1}</span><span class="ilab" style="padding-top:5px">${i}${s}</span></div>`).join('')}</div>`,
+   ()=>`<div class="pane"><p class="kicker">내 취향</p><h1 style="margin:0 0 6px">어떤 자리를 좋아하세요?</h1><p class="lede">추천에 써요. 나중에 오른쪽 위 설정에서 바꿀 수 있어요.</p>${prefHTML()}</div>`,
+   ()=>`<div class="pane" style="display:flex;flex-direction:column;justify-content:center;text-align:center"><div style="font-size:0;margin:0 auto 14px;color:var(--warn)">${IC.sun.replace('width="16" height="16"','width="56" height="56"')}</div><h1 style="margin:0 0 8px">준비됐어요</h1><p class="lede">${prefLine()}로 추천해 드릴게요.</p></div>`];
+  const draw=()=>{el.innerHTML=`<div class="dots" aria-hidden="true">${STEPS.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('')}</div>${STEPS[step]()}
+    <div style="display:flex;gap:8px;margin-top:20px">${step<2?`<button class="cta2" id="onbSkip">건너뛰기</button>`:''}<button class="cta" id="onbNext">${step<2?'다음':'사용 시작'}</button></div>`;
+    bindPref(el);$('#onbNext').focus();
+    $('#onbNext').onclick=()=>{if(step<2){step++;draw()}else done()};if($('#onbSkip'))$('#onbSkip').onclick=done};
+  const done=()=>{S.onb=1;S.pSun=S.pSun||'any';S.pSeat=S.pSeat||'any';save();el.remove();show()};
+  draw();
+}
 /* 도착역 우산 알림: /api/weather (기상청 단기예보, 서버에서 KMA_KEY 사용) */
 const PTY={1:'비',2:'비/눈',3:'눈',4:'소나기',5:'빗방울',6:'빗방울·눈날림',7:'눈날림'},SKYN={1:'맑음',3:'구름 많음',4:'흐림'};
 const UMB={need:['우산 챙기세요','#2F5F8A','#E6EFF7'],maybe:['우산 있으면 좋아요','#8A5A12','var(--warnsoft)'],no:['우산 필요 없어요','#2F6B4F','var(--oksoft)']};
@@ -810,6 +875,8 @@ function forDate(ds){
   return out;
 }
 /* ---------- 시작 ---------- */
+$('#gear').onclick=settingsSheet;
+if(!S.onb)setTimeout(onboarding,0);
 show();
 Promise.all(['data/ktx-gyeongbu.json','data/subway_daejeon.json','data/subway_daegyeong.json','data/subway_daegu1.json','data/subway_busan.json'].map(u=>fetch(u).then(r=>r.json()).catch(()=>null))).then(([k,dj,dg,d1,bs])=>{TT=k;SUBRT={dj,dg,d1,bs};D=forDate(daySet());build();show()})
   .catch(()=>{$('#trains').innerHTML='<div class="empty"><b>시간표를 불러오지 못했어요</b>새로고침해 주세요.</div>'});
