@@ -44,24 +44,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SUMMARY: ${{ steps.fetch.outputs.summary }}
         run: |
-          br="timetable/$(date -u +%Y%m%d)"
+          export TZ=Asia/Seoul
+          br="timetable/$(date +%Y%m%d)"
           git config user.name "timetable-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$br"
           git add tools/raw data
           git diff --cached --quiet && { echo "변경 없음"; exit 0; }
-          git commit -m "코레일 시간표 갱신 $(date -u +%Y-%m-%d)" -m "$SUMMARY"
+          git commit -m "코레일 시간표 갱신 $(date +%Y-%m-%d)" -m "$SUMMARY"
           git push -f origin "$br"
           body=$(printf '코레일 열차운임/시간표 게시판에서 바뀐 파일을 받았어요.\n\n%s\n\n### 변환 결과\n```\n%s\n```\n\n머지하면 Vercel에 배포돼요. 기준일이 미래인 시간표는 그날부터 적용돼요.' "$SUMMARY" "$(cat /tmp/build.log)")
           gh pr view "$br" >/dev/null 2>&1 && gh pr edit "$br" --body "$body" || \
-            gh pr create --base main --head "$br" --title "코레일 시간표 갱신 $(date -u +%Y-%m-%d)" --body "$body"
+            gh pr create --base main --head "$br" --title "코레일 시간표 갱신 $(date +%Y-%m-%d)" --body "$body"
 
       - name: 실패하면 이슈 열기
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --title "시간표 자동 확인 실패 $(date -u +%Y-%m-%d)" \
+          gh issue create --title "시간표 자동 확인 실패 $(date +%Y-%m-%d)" \
             --body "실행 기록: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           코레일 접속이 막혔거나, 엑셀 양식이 바뀌어 검사(열차 수·역 좌표)를 통과하지 못했을 수 있어요."
