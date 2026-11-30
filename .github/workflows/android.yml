@@ -1,6 +1,7 @@
 name: 안드로이드 APK 빌드
 
-# main에 index.html이나 mobile/이 바뀌면 APK를 만들어
+# 앱은 화면을 사이트에서 불러오므로(server.url) index.html만 바꾼 건 재설치 없이 반영된다.
+# 그래도 main에 index.html이나 mobile/이 바뀌면 APK를 만들어
 # "android-latest" 릴리스에 올린다. 폰 브라우저에서 바로 받아 설치할 수 있다.
 # PR에서는 빌드만 확인하고(파일은 Actions 결과물로) 릴리스에는 올리지 않는다.
 on:
