@@ -77,3 +77,9 @@ NOAA 태양 위치 + 구간별 진행 방위(bearing), 맑은 날 가정(날씨 
 - `tools/build_timetables.py`: 지금 적용 중인 버전 1개 + 미래 버전들만 `data/ktx-gyeongbu-YYYYMMDD.json`, `data/subway_daegyeong-YYYYMMDD.json`으로 만들고 목록을 `data/timetables.json`에 쓴다. 검사: 경부선 150편 이상, 이전 버전 대비 20% 넘게 줄면 실패, 좌표 모르는 역이 생기면 실패.
 - 앱은 `timetables.json`을 읽고 탑승일 기준으로 버전을 고른다(`pickV`). 예전 경로 `data/ktx-gyeongbu.json`도 계속 만든다.
 - 저장소 설정 필요: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+
+## 11. 안드로이드 앱 (2026-12-01)
+- `mobile/`: Capacitor 8. `npm run sync` = ../index.html을 www/로 복사 + `cap sync android`. 데이터·API는 `https://trainseat-info.vercel.app`에서 받는다(`NATIVE`/`BASE` 상수, `vercel.json` CORS는 origin `https://localhost`만 허용).
+- 알림: `@capacitor/local-notifications`. 알림음별 채널 `tbh_chime/bell/soft`(res/raw/*.wav). 알림 id 901 브리핑(출발 60분 전), 902 탑승(5분 전), 903 도착 깨우기. 여정 하나만 예약(같은 id 덮어씀).
+- 캘린더: 자체 플러그인 `CalendarIntentPlugin.java`(ACTION_INSERT, 권한 없음).
+- 빌드: `.github/workflows/android.yml` → main 반영 시 `android-latest` 릴리스에 `trainseat.apk`. 서명은 저장소의 공용 디버그 키(`debug-shared.keystore`, 비밀 아님). 플레이스토어용은 별도 릴리스 키를 Secret으로.
