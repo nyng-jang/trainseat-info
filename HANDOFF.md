@@ -83,3 +83,11 @@ NOAA 태양 위치 + 구간별 진행 방위(bearing), 맑은 날 가정(날씨 
 - 알림: `@capacitor/local-notifications`. 알림음별 채널 `tbh_chime/bell/soft`(res/raw/*.wav). 알림 id 901 브리핑(출발 60분 전), 902 탑승(5분 전), 903 도착 깨우기. 여정 하나만 예약(같은 id 덮어씀).
 - 캘린더: 자체 플러그인 `CalendarIntentPlugin.java`(ACTION_INSERT, 권한 없음).
 - 빌드: `.github/workflows/android.yml` → main 반영 시 `android-latest` 릴리스에 `trainseat.apk`. 서명은 저장소의 공용 디버그 키(`debug-shared.keystore`, 비밀 아님). 플레이스토어용은 별도 릴리스 키를 Secret으로.
+
+## 12. 창밖 볼거리 + 실시간 위치 안내 (2026-12-01)
+- `data/route-osm.json`: OpenStreetMap으로 계산한 47개 역 구간(실제 경로 1km 간격, 터널, 강 교차·강변 구간+좌우). 다시 만들기: `tools/osm_route_builder.html`을 브라우저로 열고 시작 → 저장된 JSON으로 교체.
+- 햇빛(`forDate`)은 이제 실제 선로 방향, 터널 안은 `tunnel`(햇빛 없음). 표시용으로 3분 미만 터널은 `compactPieces`가 앞 구간에 합침.
+- `viewsFor/pViews`: 시간표 기준 예상 시각의 창밖 볼거리.
+- 실시간 안내(`RIDE`, `startRide`): GPS를 이 여정 선로에 맞춰 km·속도 계산 → 강 도착 ~90초 전 알림, 위치로 계산한 지연(시간표상 그 지점 시각과 비교)으로 도착 예상·도착 깨우기. 신호 끊기면 직전 속도로 4분, 그 뒤는 시간표.
+  - 웹: `navigator.geolocation` (화면 켜 둔 동안만). 앱: `@capacitor-community/background-geolocation` 포그라운드 서비스(상시 알림 표시, `useLegacyBridge: true`).
+  - 위치는 기기 안에서만 사용, 전송 없음.
