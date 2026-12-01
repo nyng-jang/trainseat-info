@@ -533,7 +533,7 @@ function rSeat(){
     $('#coachOk').onclick=()=>{coachSeen=true;try{localStorage.setItem('tbh3c','1')}catch(e){}$('#coach').remove()};
   }
   foot(S.seat?`<div class="sel">선택한 자리<b>${S.car}호차 ${S.seat}</b>${'AD'.includes(col)?'창가':'통로'} · 진행방향 ${sideKo(my)}</div><button class="cta" id="ctaRes">안내 보기</button>`:`<button class="cta" disabled>${S.car?'좌석을 골라주세요':'호차를 골라주세요'}</button>`,()=>{
-    if($('#ctaRes'))$('#ctaRes').onclick=()=>{S.tab='sun';save();go('result')}});
+    if($('#ctaRes'))$('#ctaRes').onclick=()=>{S.tab='seat';save();go('result')}});
 }
 const same=x=>x.key===S.key&&x.dep===S.dep&&x.arr===S.arr&&x.car===S.car&&x.seat===S.seat;
 const isSaved=()=>recent.some(same);
@@ -545,16 +545,19 @@ function register(t){
 }
 /* ---------- 4. 결과 ---------- */
 /* 데모 범위: 햇빛 + 환승만. 승차/하차(pPlat)는 데이터 확보 후 TABS에 다시 추가 */
-const TABS=[['sun','햇빛'],['subway','지하철']];
+const TABS=[['seat','내 자리'],['view','창밖']];
 function rResult(){
   const t=curTrain();if(!t)return;
-  if(!TABS.some(x=>x[0]===S.tab))S.tab='sun';
+  if(!TABS.some(x=>x[0]===S.tab))S.tab='seat';if(!ROUTE)S.tab='seat';
   const col=S.seat.slice(-1),win='AD'.includes(col),{my}=sunFor(t,col);
   $('#ticket').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><small style="font-family:var(--mono)">${dateLabel(S.date,true)} · ${t.nos.join('/')}</small>${badge('ok')}</div>
     <div class="row"><div><small>${S.dep}역</small><span class="tm">${hm(t.d)}</span></div><div class="mid">${dur(t.a-t.d)}<i></i>${t.dir}</div><div style="text-align:end"><small>${S.arr}역</small><span class="tm">${hm(t.a)}</span></div></div>
     <div class="info"><div><small>열차</small><b>${kindOf(t)||t.g}</b></div><div><small>자리</small><b style="font-family:var(--mono)">${S.car}호차 ${S.seat}</b></div><div><small>위치</small><b>${win?'창가':'통로'} · ${sideKo(my)}</b></div></div>`;
-  $('#tabs').hidden=true;
-  $('#panel').innerHTML=(S.banOff?'':`<div class="banner" role="note">${IC.seatwarn||''}<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span><b>좌석 좌우는 아직 확인 중이에요.</b> 코레일 좌석배치도를 해석해 A·B를 하행 왼쪽 창으로 계산했어요.</span><button type="button" id="banX" aria-label="안내 닫기">✕</button></div>`)+skyHTML(t)+pSun(t)+(ROUTE?`<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--border)">${pViews(t)}</div>`:'')+`<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--border)">${pDoor(t)}</div><div style="margin-top:24px;padding-top:22px;border-top:1px solid var(--border)">${pWeather(t)}</div><div style="margin-top:24px;padding-top:22px;border-top:1px solid var(--border)">${pSubway(t)}</div>`;
+  const tb=$('#tabs');tb.hidden=!ROUTE;
+  tb.innerHTML=TABS.map(([k,l])=>`<button role="tab" class="ilab" id="tab-${k}" aria-controls="panel" aria-selected="${S.tab===k}" tabindex="${S.tab===k?0:-1}" data-tab="${k}">${k==='view'?IC.view:IC.train}${l}${k==='view'&&RIDE.on?'<span class="live" style="margin:0 0 0 6px"></span>':''}</button>`).join('');
+  tb.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>{S.tab=b.dataset.tab;save();rResult();scrollTo(0,0);$('#tab-'+S.tab).focus({preventScroll:true})};b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=TABS.findIndex(x=>x[0]===S.tab),n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length][0];S.tab=n;save();rResult();$('#tab-'+n).focus()}}});
+  $('#panel').setAttribute('role','tabpanel');$('#panel').setAttribute('aria-labelledby','tab-'+S.tab);
+  $('#panel').innerHTML=S.tab==='view'?`<div style="margin-top:18px">${pViews(t)}</div>`:(S.banOff?'':`<div class="banner" role="note">${IC.seatwarn||''}<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span><b>좌석 좌우는 아직 확인 중이에요.</b> 코레일 좌석배치도를 해석해 A·B를 하행 왼쪽 창으로 계산했어요.</span><button type="button" id="banX" aria-label="안내 닫기">✕</button></div>`)+skyHTML(t)+pSun(t)+`<div style="margin-top:28px;padding-top:22px;border-top:1px solid var(--border)">${pDoor(t)}</div><div style="margin-top:24px;padding-top:22px;border-top:1px solid var(--border)">${pWeather(t)}</div><div style="margin-top:24px;padding-top:22px;border-top:1px solid var(--border)">${pSubway(t)}</div>`;
   for(const b of document.querySelectorAll('[data-plat]'))b.onclick=()=>{const[w,p]=b.dataset.plat.split('|');S[w==='dep'?'pDep':'pArr']=p;save();rResult()};
   if($('#report'))$('#report').onclick=reportSheet;
   startSky(t);
@@ -564,7 +567,7 @@ function rResult(){
   const tp=$('#sunTip');if(tp)tp.querySelector('button').onclick=e=>{e.stopPropagation();tp.classList.toggle('on')};
   const saved=isSaved();
   foot(`<button class="cta2 ilab" id="ctaNew">${IC.home}처음으로</button><button class="cta${saved?' done':''}" id="ctaReg" aria-pressed="${saved}">${saved?'✓ 내 여정에 등록됨':'내 여정으로 등록하기'}</button>`,()=>{
-    $('#ctaNew').onclick=()=>{S.key=null;S.tab='sun';save();go('journey')};
+    $('#ctaNew').onclick=()=>{S.key=null;S.tab='seat';save();go('journey')};
     $('#ctaReg').onclick=()=>{if(isSaved()){const old=recent;recent=recent.filter(x=>!same(x));save();rResult();toast('내 여정에서 뺐어요','되돌리기',()=>{recent=old;save();rResult()})}else{register(t);rResult()}}});
 }
 /* ---------- 하늘 장면: 4초 자동 재생 → 작아짐 ---------- */
@@ -709,12 +712,14 @@ function doorFor(t){
 }
 /* 창밖 볼거리: 강 건너는 곳(양쪽 창) + 한쪽 창으로 강이 이어지는 구간. 시각은 역 사이를 같은 속도로 달린다고 보고 나눈 예상값 */
 const BIGRIV=/^(한강|금강|낙동강)$/;
+const ALONG_MAX=0.4;   // 강 중심선이 선로에서 이 거리(km) 안까지 다가오는 구간만 '강변'으로 침
+const ALERT_MIN=3,ALERT_KM=5;   // 강변 알림은 3분(실시간은 5km) 이상 이어지는 구간만. 짧은 구간은 목록에만
 function viewsFor(t,my){
   const r=t.route,ev=[];let tunKm=0,allKm=0;
   for(let i=0;i<r.length-1;i++){const a=r[i][0],b=r[i+1][0],ta=toMin(r[i][1]),tb=toMin(r[i+1][1]),G=segGeo(a,b);if(!G)continue;
     const L=G.g.L,T=x=>ta+(tb-ta)*(G.rev?(L-x)/L:x/L),seg=a+'→'+b;allKm+=L;tunKm+=G.g.tun.reduce((s,[x,y])=>s+y-x,0);
     for(const[n,km,tn]of G.g.cross)if(!tn)ev.push({at:T(km),to:T(km),kind:'cross',name:n,seg});
-    for(const[n,sd,k0,k1]of G.g.along){const side=G.rev?(sd==='left'?'right':'left'):sd,x=T(k0),y=T(k1);ev.push({at:Math.min(x,y),to:Math.max(x,y),kind:'along',name:n,side,mine:side===my,seg})}}
+    for(const[n,sd,k0,k1,d]of G.g.along){if(d>ALONG_MAX)continue;const side=G.rev?(sd==='left'?'right':'left'):sd,x=T(k0),y=T(k1);ev.push({at:Math.min(x,y),to:Math.max(x,y),kind:'along',name:n,side,mine:side===my,seg})}}
   ev.sort((p,q)=>p.at-q.at);
   const out=[];for(const e of ev){const l=out[out.length-1];
     if(l&&e.kind==='along'&&l.kind==='along'&&l.name===e.name&&l.side===e.side&&e.at-l.to<=3){l.to=Math.max(l.to,e.to);continue}
@@ -746,7 +751,7 @@ function tripGeo(t,my){
     seq=seq.map(([la,lo,k])=>[la,lo,K(k)]);if(pts.length)seq.shift();pts.push(...seq);
     for(const[x,y]of G.g.tun){const p=K(x),q=K(y);tun.push([Math.min(p,q),Math.max(p,q)])}
     for(const[n,km,tn]of G.g.cross)if(!tn)ev.push({kind:'cross',name:n,k0:K(km),k1:K(km)});
-    for(const[n,sd,k0,k1]of G.g.along){const side=G.rev?(sd==='left'?'right':'left'):sd,p=K(k0),q=K(k1);ev.push({kind:'along',name:n,side,mine:side===my,k0:Math.min(p,q),k1:Math.max(p,q)})}
+    for(const[n,sd,k0,k1,d]of G.g.along){if(d>ALONG_MAX)continue;const side=G.rev?(sd==='left'?'right':'left'):sd,p=K(k0),q=K(k1);ev.push({kind:'along',name:n,side,mine:side===my,k0:Math.min(p,q),k1:Math.max(p,q)})}
     off+=L}
   stops.push([r[r.length-1][0],off,toMin(r[r.length-1][1])]);ev.sort((p,q)=>p.k0-q.k0);
   const E=[];for(const e of ev){const l=E[E.length-1];
@@ -762,7 +767,7 @@ function kmByTable(geo,min){const s=geo.stops;if(min<=s[0][2])return 0;for(let i
 /* 실제 위치(km)에 시간표상 있어야 할 시각 → 지연(분). 도착 예상 = 시간표 도착 + 지연 */
 function minByKm(geo,km){const s=geo.stops;for(let i=0;i<s.length-1;i++)if(km<=s[i+1][1])return s[i][2]+(s[i+1][2]-s[i][2])*(km-s[i][1])/Math.max(.01,s[i+1][1]-s[i][1]);return s[s.length-1][2]}
 const nowMin=()=>(Date.now()-(dObj(S.date).getTime()-9*3600e3))/60000;
-const rideWanted=e=>e.kind==='along'?e.mine&&e.k1-e.k0>=1.5:BIGRIV.test(e.name);
+const rideWanted=e=>e.kind==='along'?e.mine&&e.k1-e.k0>=ALERT_KM:BIGRIV.test(e.name);
 function rideOnFix(lat,lon,acc,time){
   const g=RIDE.geo;if(!g)return;const m=matchKm(g,lat,lon);RIDE.acc=acc;
   if(m.d>Math.max(0.5,(acc||0)/1000*2)){RIDE.far=true;rideTick();return}
@@ -823,7 +828,7 @@ function rideInner(t){
     const today=S.date===todayKST();
     return `<div class="ilab" style="font-weight:700">${IC.view}실시간 안내</div>
     <p class="help" style="margin:4px 0 10px">${today?'타고 나서 켜면 휴대폰 위치로 열차가 어디쯤인지 계산해서, 창밖 강과 도착을 <b>실제 위치</b>에 맞춰 알려드려요.':'탑승하는 날 켜면 휴대폰 위치로 창밖 강과 도착을 실제 위치에 맞춰 알려드려요.'} ${NATIVE?'화면을 꺼도 계속돼요(알림창에 "실시간 안내 중"이 떠요).':'이 화면을 켜 둔 동안만 동작해요.'}</p>
-    <button class="cta" id="rideGo" style="margin:0">실시간 안내 시작</button>
+    <button class="cta" id="rideGo" style="margin:0;width:100%">실시간 안내 시작</button>
     <p class="fine">위치는 이 기기 안에서만 계산하고 어디로도 보내지 않아요. 터널에서는 직전 속도로 추정해요. 배터리를 더 써요.</p>`}
   const g=RIDE.geo,c=RIDE.cur||{km:0,src:'table'},spd=RIDE.spd&&c.src!=='table'?Math.round(RIDE.spd):null;
   const si=g.stops.findIndex((s,i)=>i<g.stops.length-1&&c.km<g.stops[i+1][1]),a=g.stops[Math.max(0,si)],b=g.stops[Math.max(0,si)+1]||a;
@@ -865,7 +870,7 @@ function alertList(t){
   if(S.aDep)list.push([902,depMs(t)-5*60000,'곧 탑승 시간이에요',`${S.dep}역 ${hm(t.d)} 출발 · ${d.label} 출입문이 가까워요(${S.car}호차 ${S.seat})`]);
   if(S.aArr)list.push([903,arrMs(t)-(S.aArrMin||10)*60000,`${S.arr}역 도착 ${S.aArrMin||10}분 전`,'내릴 준비를 해 주세요']);
   if(S.aView&&ROUTE){const{my}=sunFor(t,S.seat.slice(-1));
-    viewsFor(t,my).list.filter(e=>e.kind==='along'?e.mine&&e.to-e.at>=2:BIGRIV.test(e.name)).slice(0,8).forEach((e,i)=>{
+    viewsFor(t,my).list.filter(e=>e.kind==='along'?e.mine&&e.to-e.at>=ALERT_MIN:BIGRIV.test(e.name)).slice(0,8).forEach((e,i)=>{
       const at=depMs(t)+(e.at-t.d)*60000-2*60000;
       list.push([910+i,at,e.kind==='cross'?`2분 뒤 ${e.name}을 건너요`:`2분 뒤 내 창으로 ${e.name}`,e.kind==='cross'?'양쪽 창 모두 보여요 · 시각은 예상이라 조금 어긋날 수 있어요':`약 ${Math.max(1,Math.round(e.to-e.at))}분 동안 보여요 · 시각은 예상이라 조금 어긋날 수 있어요`])})}
   return list;
@@ -909,7 +914,7 @@ function alertSheet(t){
   openSheet(`<h3 id="sheetTitle">알림 설정</h3><p class="sub">${NATIVE?'휴대폰이 잠겨 있어도 고른 알림음으로 알려드려요.':'이 화면을 열어둔 동안 소리와 알림으로 알려드려요. 휴대폰을 잠가도 받으려면 캘린더에 추가해 주세요.'}</p>
    <div class="opts">
     <label class="opt"><input type="checkbox" id="aBrief" ${S.aBrief?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>출발 1시간 전 브리핑</b><small>${hm(t.d-60)} · 좌석, 가까운 출입문, 도착역 날씨</small></span></label>
-    ${ROUTE?`<label class="opt"><input type="checkbox" id="aView" ${S.aView?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>창밖 볼거리</b><small>내 창으로 강이 보이기 2분 전, 큰 강을 건너기 2분 전 · 예상 시각</small></span></label>`:''}
+    ${ROUTE?`<label class="opt"><input type="checkbox" id="aView" ${S.aView?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>창밖 볼거리</b><small>내 창 쪽 강변이 3분 넘게 이어지기 2분 전, 한강·금강·낙동강을 건너기 2분 전 · 예상 시각</small></span></label>`:''}
     <label class="opt"><input type="checkbox" id="aDep" ${S.aDep?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>출발 5분 전</b><small>${hm(t.d-5)} · 가까운 출입문(${doorFor(t).label})을 알려드려요</small></span></label>
     <label class="opt"><input type="checkbox" id="aArr" ${S.aArr?'checked':''} style="width:20px;height:20px;margin:2px 0 0"><span><b>도착 전 깨우기</b><small><select id="aArrMin" style="font:inherit;border:1px solid var(--border);border-radius:6px;padding:2px 4px">${[5,10,15,20].map(m=>`<option ${m===S.aArrMin?'selected':''} value="${m}">${m}분 전</option>`).join('')}</select> · ${S.arr}역 ${hm(t.a)} 도착</small></span></label>
    </div>
