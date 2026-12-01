@@ -48,7 +48,9 @@ try: txt=b.decode('utf-8-sig')
 except: txt=b.decode('cp949')
 C={r['역이름'].removesuffix('역'):(float(r['위도좌표']),float(r['경도좌표'])) for r in csv.DictReader(txt.splitlines())}
 ALIAS={'김천구미':'김천(구미)','경주':'신경주'}
-EXTRA={'김천구미':(36.1136,128.1806),'수서':(37.4876,127.1018),'동탄':(37.2001,127.0958),'평택지제':(36.9915,127.0856),'서대구':(35.8807,128.5394)}  # 코레일 CSV에 없거나(수서·동탄·평택지제·서대구) 좌표가 0인 역(김천(구미)): 공개 지도 기준 근사값(참고)
+# OpenStreetMap 역 위치(2026-12-01 확인). 코레일 CSV에 없거나(수서·동탄·평택지제·서대구) 좌표가 0이거나(김천(구미)) 틀린 역(울산: CSV 값이 KTX 울산역이 아니라 약 20km 떨어진 시내 좌표)을 덮어쓴다
+EXTRA={'김천구미':(36.11303,128.18069),'수서':(37.4876,127.1018),'동탄':(37.20036,127.09558),'평택지제':(37.01875,127.06987),'서대구':(35.88137,128.54174),'울산':(35.55131,129.13793)}
+FORCE={'울산'}
 INDEX={'ktx':[],'daegyeong':[]};prev=None
 for v in live(MAN['ktx']):
     trains=parse_ktx(v['file'])
@@ -59,8 +61,9 @@ for v in live(MAN['ktx']):
     st={}
     for n in sorted({s[0] for t in trains for s in t['stops']}):
         k=ALIAS.get(n,n)
-        if k in C and C[k][0]>1 and C[k][1]>1: st[n]={'lat':C[k][0],'lon':C[k][1],'src':'korail'}
-        elif n in EXTRA: st[n]={'lat':EXTRA[n][0],'lon':EXTRA[n][1],'src':'approx'}
+        if n in FORCE: st[n]={'lat':EXTRA[n][0],'lon':EXTRA[n][1],'src':'osm'}
+        elif k in C and C[k][0]>1 and C[k][1]>1: st[n]={'lat':C[k][0],'lon':C[k][1],'src':'korail'}
+        elif n in EXTRA: st[n]={'lat':EXTRA[n][0],'lon':EXTRA[n][1],'src':'osm'}
         else: check(False,f"{v['title']}: 좌표를 모르는 역 '{n}'이 생겼어요 (tools/build_timetables.py EXTRA에 추가 필요)")
     out='data/ktx-gyeongbu-'+v['from'].replace('-','')+'.json'
     json.dump({'_meta':{'source':'코레일 '+v['title']+' 경부선 시트','from':v['from'],'days':'매일/요일 문자열 그대로','time':'자정 기준 초, 익일은 86400 이상'},'stations':st,'trains':trains},open(out,'w'),ensure_ascii=False,separators=(',',':'))
