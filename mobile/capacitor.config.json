@@ -3,7 +3,8 @@
   "appName": "기차 탑승 도우미",
   "webDir": "www",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "useLegacyBridge": true
   },
   "plugins": {
     "LocalNotifications": {
