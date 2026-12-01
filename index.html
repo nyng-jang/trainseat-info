@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>기차 탑승 도우미</title>
+<script>
+(()=> {
+  if (location.pathname.endsWith('/onboarding.html')) return;
+  let completed = false;
+  try { completed = localStorage.getItem('trainseat_intro_seen_v1') === '1'; }
+  catch (_) { completed = true; }
+  if (!completed) location.replace('/onboarding.html');
+})();
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
 <style>
 /* VOICE: 짧고 친절한 안내 문구, 버튼은 누르면 무엇이 되는지 말한다
@@ -972,7 +981,7 @@ function rSettings(){
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:24px 0 8px"><button class="ghost" id="setOnb" style="margin:0">사용법 다시 보기</button><button class="ghost" id="setReset" style="margin:0">저장 기록 지우기</button></div>`;
   bindPref(el);
   el.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{S.snd=b.dataset.snd;save();el.querySelectorAll('[data-snd]').forEach(x=>x.setAttribute('aria-pressed',x===b));playSound(S.snd)});
-  $('#setOnb').onclick=onboarding;
+  $('#setOnb').onclick=()=>{location.href='/onboarding.html?replay=1'};
   $('#setReset').onclick=()=>{const old=recent;recent=[];save();toast('내 여정 기록을 지웠어요','되돌리기',()=>{recent=old;save()})};
 }
 function onboarding(){
@@ -1084,7 +1093,6 @@ function forDate(ds){
 }
 /* ---------- 시작 ---------- */
 $('#gear').onclick=()=>{fromApp=true;go('settings')};
-if(!S.onb)setTimeout(onboarding,0);
 show();
 const J=u=>fetch((NATIVE?BASE+'/':'')+u).then(r=>r.json()).catch(()=>null);
 J('data/timetables.json').then(async ix=>{
