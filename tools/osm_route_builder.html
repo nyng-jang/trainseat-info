@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>창밖 데이터 만들기 (OpenStreetMap)</title>
+<style>
+ body{font:15px/1.6 system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#222;background:#f4f4f5}
+ h1{font-size:20px;margin:0 0 4px} .sub{color:#666;margin:0 0 20px}
+ button{font:inherit;font-weight:700;padding:12px 20px;border-radius:10px;border:0;background:#222;color:#fff;cursor:pointer}
+ button:disabled{background:#aaa;cursor:default}
+ #log{background:#fff;border-radius:10px;padding:12px 14px;margin-top:16px;white-space:pre-wrap;font:13px/1.6 ui-monospace,Consolas,monospace;min-height:120px}
+ .ok{color:#15803d} .err{color:#b91c1c}
+</style>
+</head>
+<body>
+<h1>창밖 데이터 만들기</h1>
+<p class="sub">OpenStreetMap에서 KTX 선로와 강을 받아, 역 구간마다 강을 건너는 곳·강이 보이는 쪽·터널을 계산해요. 3~10분 걸려요. 끝나면 <b>trainseat-osm.json</b>이 저장돼요. 그 파일을 Claude 대화에 첨부해 주세요.</p>
+<button id="go">시작</button>
+<div id="log">대기 중</div>
+<script>
+const $log=document.getElementById('log');
+const log=(m,c)=>{const d=document.createElement('div');if(c)d.className=c;d.textContent=new Date().toLocaleTimeString()+'  '+m;$log.appendChild(d);d.scrollIntoView({block:'end'})};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+async function overpass(label,q){
+  for(let k=0;k<9;k++){const u=SERVERS[k%SERVERS.length];const t0=Date.now();
+    try{log(`${label}: ${new URL(u).host}에 요청 (${k+1}번째)`);const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)});const t=await r.text();
+      if(t[0]==='{'){log(`${label}: ${(t.length/1e6).toFixed(1)}MB 받음 (${((Date.now()-t0)/1000)|0}초)`,'ok');return JSON.parse(t)}
+      log(`${label}: 서버가 바빠요(${r.status}). 잠시 후 다시 시도`)}catch(e){log(`${label}: 연결 실패 ${e.message}`)}
+    await sleep(10000+k*5000)}
+  throw new Error(label+' 데이터를 받지 못했어요. 조금 뒤 다시 시작해 주세요.')}
+
+// 역 좌표(코레일 CSV + OpenStreetMap 보정)와 KTX 시간표의 인접 정차역 쌍
+const ST={"경산":[35.819999,128.727745],"경주":[35.7983408,129.1389251],"광명":[37.420592,126.881594],"구포":[35.205531,128.997341],"김천구미":[36.11303,128.18069],"대전":[36.332269,127.434183],"동대구":[35.879012,128.626219],"동탄":[37.20036,127.09558],"물금":[35.307264,128.984321],"밀양":[35.474614,128.771229],"부산":[35.115242,129.042895],"서대구":[35.88137,128.54174],"서울":[37.557863,126.969468],"수서":[37.4876,127.1018],"수원":[37.266118,126.999941],"영등포":[37.517699,126.912623],"오송":[36.621521,127.328793],"울산":[35.55131,129.13793],"천안아산":[36.794613,127.104529],"평택지제":[37.01875,127.06987],"행신":[37.615263,126.843493]};
+const PAIRS=[["경산","동대구"],["경산","밀양"],["경주","동대구"],["경주","부산"],["경주","울산"],["광명","대전"],["광명","서울"],["광명","오송"],["광명","천안아산"],["구포","동대구"],["구포","물금"],["구포","밀양"],["구포","부산"],["김천구미","대전"],["김천구미","동대구"],["김천구미","서대구"],["대전","동대구"],["대전","동탄"],["대전","서대구"],["대전","서울"],["대전","수서"],["대전","수원"],["대전","오송"],["대전","천안아산"],["대전","평택지제"],["동대구","물금"],["동대구","밀양"],["동대구","부산"],["동대구","서대구"],["동대구","울산"],["동탄","수서"],["동탄","오송"],["동탄","천안아산"],["동탄","평택지제"],["물금","밀양"],["부산","울산"],["서울","영등포"],["서울","오송"],["서울","천안아산"],["서울","행신"],["수서","오송"],["수서","천안아산"],["수서","평택지제"],["수원","영등포"],["오송","천안아산"],["오송","평택지제"],["천안아산","평택지제"]];
+// KTX가 다니지 않는 선(전철·지선)은 경로 계산에서 뺀다
+const BAN=/^(분당선|수인선|안산선|과천선|경부선-과천선 연결선로|용산삼각선|경원선|충북선|오송선|호남선|중앙선|경춘선|경강선|대구선|가야선|부전선|경전선|진해선|장항선|서해선|신분당선)/;
+// 역을 붙일 선로
+const PREF={오송:/경부고속선/,천안아산:/경부고속선/,광명:/경부고속선/,김천구미:/경부고속선/,경주:/경부고속선/,울산:/경부고속선/,수서:/수서평택고속선/,동탄:/수서평택고속선/,평택지제:/수서평택고속선/,수원:/^경부선/,영등포:/^경부선/,대전:/^경부선/,동대구:/^경부선/,서대구:/^경부선/,부산:/^경부선/,경산:/^경부선/,밀양:/^경부선/,구포:/^경부선/,물금:/^경부선/,서울:/^(경부선|경의선)/,행신:/^경의선/};
+const HSW=0.75; // 고속선 가중치(같은 거리면 고속선을 탄다)
+const R=Math.PI/180;
+const hav=(a,b)=>{const dl=(b[0]-a[0])*R,dn=(b[1]-a[1])*R,x=Math.sin(dl/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+
+function route(RAIL){
+  const id=new Map(),co=[],adj=[],nm=[];const K=p=>p.lat.toFixed(7)+','+p.lon.toFixed(7);
+  const nid=p=>{const k=K(p);let i=id.get(k);if(i===undefined){i=co.length;id.set(k,i);co.push([p.lat,p.lon]);adj.push([]);nm.push(new Set())}return i};
+  for(const w of RAIL.elements){if(w.type!=='way'||!w.geometry)continue;const n=w.tags.name||'';if(BAN.test(n))continue;
+    const hs=w.tags.highspeed==='yes'?1:0,tn=/yes|building_passage/.test(w.tags.tunnel||'')?1:0,sv=w.tags.service?1:0;
+    for(let i=1;i<w.geometry.length;i++){const a=nid(w.geometry[i-1]),b=nid(w.geometry[i]),d=hav(co[a],co[b]),e={d,wt:d*(hs?HSW:1)*(sv?1.3:1),hs,tn,nm:n};adj[a].push([b,e]);adj[b].push([a,e]);if(n){nm[a].add(n);nm[b].add(n)}}}
+  const comp=new Int32Array(co.length).fill(-1);let best=-1,bsz=0;
+  for(let s=0,c=0;s<co.length;s++){if(comp[s]>=0)continue;const st=[s];comp[s]=c;let n=0;while(st.length){const u=st.pop();n++;for(const[v]of adj[u])if(comp[v]<0){comp[v]=c;st.push(v)}}if(n>bsz){bsz=n;best=c}c++}
+  const near={};for(const[n,p]of Object.entries(ST)){let bi=-1,bd=1e9;for(let i=0;i<co.length;i++){if(comp[i]!==best)continue;if(![...nm[i]].some(x=>PREF[n].test(x)))continue;const d=Math.abs(co[i][0]-p[0])+Math.abs(co[i][1]-p[1]);if(d<bd){bd=d;bi=i}}near[n]=[bi,bi<0?-1:hav(co[bi],p)]}
+  function dij(s){const dist=new Float64Array(co.length).fill(Infinity),prev=new Int32Array(co.length).fill(-1),pe=new Array(co.length);dist[s]=0;const h=[[0,s]];
+    const push=x=>{h.push(x);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+    const pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let a=2*i+1,b=a+1,m=i;if(a<h.length&&h[a][0]<h[m][0])m=a;if(b<h.length&&h[b][0]<h[m][0])m=b;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return t};
+    while(h.length){const[d,u]=pop();if(d>dist[u])continue;for(const[v,e]of adj[u]){const nd=d+e.wt;if(nd<dist[v]){dist[v]=nd;prev[v]=u;pe[v]=e;push([nd,v])}}}return{prev,pe,dist}}
+  const SEG={};for(const s of [...new Set(PAIRS.map(p=>p[0]))]){const D=dij(near[s][0]);for(const[a,b]of PAIRS.filter(p=>p[0]===s)){let v=near[b][0];if(!isFinite(D.dist[v])){SEG[a+'|'+b]=null;continue}const path=[];while(v!==-1){path.push([v,D.pe[v]]);v=D.prev[v]}path.reverse();SEG[a+'|'+b]=path}}
+  return {co,SEG,near};
+}
+
+function events(G,RIV){
+  const proj=(p,lat0)=>[p[1]*111.32*Math.cos(lat0*R),p[0]*110.57];
+  const segs=[];for(const w of RIV.elements){if(!w.geometry||w.tags.waterway!=='river')continue;for(let i=1;i<w.geometry.length;i++)segs.push([w.tags.name,[w.geometry[i-1].lat,w.geometry[i-1].lon],[w.geometry[i].lat,w.geometry[i].lon]])}
+  const cell=0.02,grid=new Map();
+  segs.forEach((s,i)=>{for(let a=Math.floor(Math.min(s[1][0],s[2][0])/cell);a<=Math.floor(Math.max(s[1][0],s[2][0])/cell);a++)for(let b=Math.floor(Math.min(s[1][1],s[2][1])/cell);b<=Math.floor(Math.max(s[1][1],s[2][1])/cell);b++){const k=a+','+b;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)}});
+  const nearSegs=p=>{const a=Math.floor(p[0]/cell),b=Math.floor(p[1]/cell),s=new Set();for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const x of grid.get((a+i)+','+(b+j))||[])s.add(x);return s};
+  const inter=(p1,p2,p3,p4)=>{const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]);if(Math.abs(d)<1e-15)return null;const t=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d,u=((p3[0]-p1[0])*(p2[1]-p1[1])-(p3[1]-p1[1])*(p2[0]-p1[0]))/d;return t>=0&&t<=1&&u>=0&&u<=1?t:null};
+  const OUT={};
+  for(const[key,path]of Object.entries(G.SEG)){if(!path){OUT[key]=null;continue}
+    const pts=path.map(x=>G.co[x[0]]),E=path.map(x=>x[1]),lat0=pts[0][0];
+    const km=[0];for(let i=1;i<pts.length;i++)km.push(km[i-1]+E[i].d);const L=km[km.length-1];
+    const cross=[];for(let i=1;i<pts.length;i++){for(const si of new Set([...nearSegs(pts[i-1]),...nearSegs(pts[i])])){const s=segs[si],t=inter(pts[i-1],pts[i],s[1],s[2]);if(t!==null){const k=km[i-1]+E[i].d*t;if(!cross.some(c=>c[0]===s[0]&&Math.abs(c[1]-k)<1.5))cross.push([s[0],+k.toFixed(2),E[i].tn?1:0])}}}
+    const samp=[];let j=1;for(let s=0;s<=L;s+=0.2){while(j<km.length-1&&km[j]<s)j++;const f=(s-km[j-1])/Math.max(1e-9,km[j]-km[j-1]);samp.push([s,[pts[j-1][0]+(pts[j][0]-pts[j-1][0])*f,pts[j-1][1]+(pts[j][1]-pts[j-1][1])*f],E[j].tn,pts[j-1],pts[j]])}
+    const side=[];for(const[s,p,tn,a,b]of samp){if(tn||cross.some(c=>Math.abs(c[1]-s)<0.6)){side.push(null);continue}const P=proj(p,lat0),A=proj(a,lat0),B=proj(b,lat0);let best=null;
+      for(const si of nearSegs(p)){const sg=segs[si],S1=proj(sg[1],lat0),S2=proj(sg[2],lat0),vx=S2[0]-S1[0],vy=S2[1]-S1[1],l2=vx*vx+vy*vy;let t=l2?((P[0]-S1[0])*vx+(P[1]-S1[1])*vy)/l2:0;t=Math.max(0,Math.min(1,t));const Q=[S1[0]+vx*t,S1[1]+vy*t],d=Math.hypot(Q[0]-P[0],Q[1]-P[1]);if(d<0.4&&(!best||d<best[1]))best=[sg[0],d,Q]}
+      if(!best){side.push(null);continue}const cr=(B[0]-A[0])*(best[2][1]-P[1])-(B[1]-A[1])*(best[2][0]-P[0]);side.push([best[0],cr>0?'left':'right',best[1]])}
+    const along=[];let cur=null;samp.forEach((x,i)=>{const v=side[i];if(v&&cur&&cur[0]===v[0]&&cur[1]===v[1]){cur[3]=x[0];cur[4]=Math.min(cur[4],v[2])}else{if(cur&&cur[3]-cur[2]>=1.5)along.push(cur);cur=v?[v[0],v[1],x[0],x[0],v[2]]:null}});if(cur&&cur[3]-cur[2]>=1.5)along.push(cur);
+    const tun=[];let t0=null;for(let i=1;i<pts.length;i++){if(E[i].tn&&t0===null)t0=km[i-1];if(!E[i].tn&&t0!==null){if(km[i-1]-t0>=0.3)tun.push([+t0.toFixed(2),+km[i-1].toFixed(2)]);t0=null}}if(t0!==null)tun.push([+t0.toFixed(2),+L.toFixed(2)]);
+    const line=[];j=1;for(let s=0;s<=L+1e-9;s+=1){while(j<km.length-1&&km[j]<s)j++;const f=(s-km[j-1])/Math.max(1e-9,km[j]-km[j-1]);line.push([+(pts[j-1][0]+(pts[j][0]-pts[j-1][0])*f).toFixed(5),+(pts[j-1][1]+(pts[j][1]-pts[j-1][1])*f).toFixed(5)])}
+    line.push([+pts[pts.length-1][0].toFixed(5),+pts[pts.length-1][1].toFixed(5)]);
+    const names=[];for(const e of E)if(e&&e.nm&&names[names.length-1]!==e.nm)names.push(e.nm);
+    OUT[key]={L:+L.toFixed(2),via:names,cross,along:along.map(a=>[a[0],a[1],+a[2].toFixed(1),+a[3].toFixed(1),+a[4].toFixed(2)]),tun,line}}
+  return OUT;
+}
+
+document.getElementById('go').onclick=async e=>{
+  e.target.disabled=true;$log.textContent='';
+  try{
+    const BB='34.95,126.75,37.7,129.45';
+    const RAIL=await overpass('선로',`[out:json][timeout:400];way["railway"="rail"]["service"!~"^(yard|siding|spur)$"](${BB});out tags geom qt;`);
+    log('경로 계산 중… (화면이 잠깐 멈출 수 있어요)');await sleep(50);
+    const G=route(RAIL);
+    const far=Object.entries(G.near).filter(([,v])=>v[1]<0||v[1]>1.5);
+    if(far.length)log('선로에서 먼 역: '+far.map(([k,v])=>k+' '+v[1].toFixed(1)+'km').join(', '),'err');
+    const RIV=await overpass('강',`[out:json][timeout:300];way["waterway"="river"]["name"~"강$"](${BB});out tags geom qt;`);
+    log('강·터널 계산 중…');await sleep(50);
+    const OUT=events(G,RIV);
+    const bad=Object.entries(OUT).filter(([,v])=>!v).map(([k])=>k);
+    const res={_meta:{source:'OpenStreetMap (© OpenStreetMap contributors, ODbL)',made:new Date().toISOString(),hsw:HSW,snap:Object.fromEntries(Object.entries(G.near).map(([k,v])=>[k,+v[1].toFixed(2)]))},segs:OUT};
+    const blob=new Blob([JSON.stringify(res)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trainseat-osm.json';document.body.appendChild(a);a.click();
+    log(`완료: 구간 ${Object.keys(OUT).length}개${bad.length?' (경로 없음: '+bad.join(', ')+')':''}, ${(blob.size/1024)|0}KB`,'ok');
+    log('trainseat-osm.json이 다운로드 폴더에 저장됐어요. Claude 대화에 첨부해 주세요.','ok');
+  }catch(err){log(err.message,'err');e.target.disabled=false}
+};
+</script>
+</body>
+</html>

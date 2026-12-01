@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">기차 탑승 도우미</string>
+    <string name="title_activity_main">기차 탑승 도우미</string>
+    <string name="package_name">kr.nyng.trainseat</string>
+    <string name="custom_url_scheme">kr.nyng.trainseat</string>
+    <!-- 실시간 안내(위치) 상시 알림 -->
+    <string name="capacitor_background_geolocation_notification_channel_name">실시간 안내</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_train</string>
+    <string name="capacitor_background_geolocation_notification_color">#C2571A</string>
+</resources>

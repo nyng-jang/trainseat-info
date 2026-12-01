@@ -60,3 +60,34 @@ NOAA 태양 위치 + 구간별 진행 방위(bearing), 맑은 날 가정(날씨 
 
 ## 8. 함께 보낼 파일
 `HANDOFF.md`, `index.html`, `data/journeys-20261128.json`, `data/subway_daejeon.json`, `api/subway.js`, `lib/seoul.js`, `reports/기차 탑승 도우미 필수 API.md`, `env_template.txt`(→ `.env`), 테스트 스크립트(`test_subway2.py`, `test_busan.py`). 원본 CSV(대전 시각표, 코레일 역정보)와 사용자 PC의 `test_tago.py`, `build_journeys.py`도 같은 폴더에 둘 것.
+
+## 9. 2026-11-30 업데이트 (Claude.ai에서 작업)
+- **디자인**: 옅은 회색 배경 + 흰 카드, 앰버 강조, IBM Plex Sans KR + Geist Mono, 아이콘(인라인 SVG), 스켈레톤·툴팁·배너·뱃지.
+- **열차 데이터**: TAGO 하루치 대신 `data/ktx-gyeongbu.json`(코레일 KTX 시간표 2026.11.1 기준, 경부선 21역 248편, 운행 요일 포함)을 브라우저에서 읽고, 날짜별 태양 위치(NOAA 근사)와 정차역 사이 방위로 햇빛을 **브라우저에서 계산**(`forDate`). `api/journeys.py`는 남겨뒀지만 화면은 더 이상 부르지 않음.
+- **역 좌표**: 코레일 철도역 CSV. 김천(구미)은 CSV 위도가 0이라 근사값, 수서·동탄·평택지제·서대구는 CSV에 없어 근사값(화면에 표시).
+- **입력**: 날짜(오늘~2주) + 출발 시각 → 그 시각 이후 열차부터 표시. 좌석 화면은 호차 선택 → 좌석표 → 좌석 순서.
+- **좌석 좌우**: 코레일 좌석배치도 해석으로 하행 A·B=왼쪽 창으로 변경(`SEAT`). 탑승 검증 전이라 '참고' + 결과 화면 배너.
+- **결과 화면**: 하늘 장면(작게 시작 → 3.2초 자동 재생 → 기차를 끌면 커지며 시각별 상세). 구간표·지하철 시간표는 접기(details).
+- **지하철**: 서울권 5역은 `/api/subway` 실시간(도착 20분 전~5분 후에만), 대전 1호선·대경선·대구 1호선(동대구)·부산 1호선(부산)·3호선(구포)은 `data/` 시각표. `api/daegu.js`는 대구교통공사 열차시각 API(키 없음) 서버 함수 — 아직 화면에서 안 씀.
+- **데이터 재생성**: `python3 tools/build_timetables.py` (원본은 `tools/raw/`). 대구 원본 `daegu_dongdaegu.json`은 브라우저 응답을 옮겨 적은 것이라 `api/daegu.js`로 다시 받아 대조 권장.
+
+## 10. 시간표 자동 갱신 (2026-12-01)
+- `.github/workflows/timetable.yml`: 매일 03:17 KST + 수동 실행. 코레일 게시판 목록 JSON(`/com/userBoard.do?schBcid=ticketTable&mode=list`)을 받아 KTX·대경선 글의 **fileId**가 바뀌면 xlsx를 받아 PR을 만든다. 실패하면 이슈.
+- `tools/fetch_korail.py` → `tools/raw/manifest.json`(버전별 기준일·파일·fileId) 갱신. 운임표·임시·평일/휴일 분리 글은 제외.
+- `tools/build_timetables.py`: 지금 적용 중인 버전 1개 + 미래 버전들만 `data/ktx-gyeongbu-YYYYMMDD.json`, `data/subway_daegyeong-YYYYMMDD.json`으로 만들고 목록을 `data/timetables.json`에 쓴다. 검사: 경부선 150편 이상, 이전 버전 대비 20% 넘게 줄면 실패, 좌표 모르는 역이 생기면 실패.
+- 앱은 `timetables.json`을 읽고 탑승일 기준으로 버전을 고른다(`pickV`). 예전 경로 `data/ktx-gyeongbu.json`도 계속 만든다.
+- 저장소 설정 필요: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+
+## 11. 안드로이드 앱 (2026-12-01)
+- `mobile/`: Capacitor 8. **화면도 사이트에서 불러온다**(`capacitor.config.json`의 `server.url`). 그래서 index.html·data 수정은 머지·배포만 되면 앱에 바로 반영되고, APK 재설치는 네이티브(알림음·플러그인·권한)를 바꿀 때만 필요. 인터넷 없으면 화면이 안 뜬다. 플레이스토어 심사 땐 이 방식 재검토. `npm run sync` = ../index.html을 www/로 복사(예비용) + `cap sync android`. 데이터·API는 `https://trainseat-info.vercel.app`에서 받는다(`NATIVE`/`BASE` 상수, `vercel.json` CORS는 origin `https://localhost`만 허용).
+- 알림: `@capacitor/local-notifications`. 알림음별 채널 `tbh_chime/bell/soft`(res/raw/*.wav). 알림 id 901 브리핑(출발 60분 전), 902 탑승(5분 전), 903 도착 깨우기. 여정 하나만 예약(같은 id 덮어씀).
+- 캘린더: 자체 플러그인 `CalendarIntentPlugin.java`(ACTION_INSERT, 권한 없음).
+- 빌드: `.github/workflows/android.yml` → main 반영 시 `android-latest` 릴리스에 `trainseat.apk`. 서명은 저장소의 공용 디버그 키(`debug-shared.keystore`, 비밀 아님). 플레이스토어용은 별도 릴리스 키를 Secret으로.
+
+## 12. 창밖 볼거리 + 실시간 위치 안내 (2026-12-01)
+- `data/route-osm.json`: OpenStreetMap으로 계산한 47개 역 구간(실제 경로 1km 간격, 터널, 강 교차·강변 구간+좌우). 다시 만들기: `tools/osm_route_builder.html`을 브라우저로 열고 시작 → 저장된 JSON으로 교체.
+- 햇빛(`forDate`)은 이제 실제 선로 방향, 터널 안은 `tunnel`(햇빛 없음). 표시용으로 3분 미만 터널은 `compactPieces`가 앞 구간에 합침.
+- `viewsFor/pViews`: 시간표 기준 예상 시각의 창밖 볼거리.
+- 실시간 안내(`RIDE`, `startRide`): GPS를 이 여정 선로에 맞춰 km·속도 계산 → 강 도착 ~90초 전 알림, 위치로 계산한 지연(시간표상 그 지점 시각과 비교)으로 도착 예상·도착 깨우기. 신호 끊기면 직전 속도로 4분, 그 뒤는 시간표.
+  - 웹: `navigator.geolocation` (화면 켜 둔 동안만). 앱: `@capacitor-community/background-geolocation` 포그라운드 서비스(상시 알림 표시, `useLegacyBridge: true`).
+  - 위치는 기기 안에서만 사용, 전송 없음.

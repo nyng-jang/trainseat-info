@@ -1,0 +1,19 @@
+{
+ "_meta": {
+  "note": "tools/build_timetables.py가 만든 버전 목록. 탑승일 기준으로 from이 그 날짜 이하인 가장 최근 버전을 쓴다"
+ },
+ "ktx": [
+  {
+   "from": "2026-11-01",
+   "file": "data/ktx-gyeongbu-20261101.json",
+   "title": "KTX 시간표(2026. 11. 1. 기준)"
+  }
+ ],
+ "daegyeong": [
+  {
+   "from": "2026-09-01",
+   "file": "data/subway_daegyeong-20260901.json",
+   "title": "대경선 전동열차 시각표(2026.9.1.부터)"
+  }
+ ]
+}
