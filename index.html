@@ -388,6 +388,14 @@ h1 em{font-style:normal;color:var(--blue)}
 }
 @media(prefers-reduced-motion:reduce){.screen.on{animation:none}.journey-art *{transition:none!important}}
 
+
+/* Oversized sunlight metric: make the report result the visual anchor */
+#panel .report-stat{display:flex;align-items:flex-end;gap:22px;padding:26px 30px 22px;background:var(--card);border:1px solid var(--border);border-bottom:0;border-radius:4px 22px 0 0;margin-top:0}
+#panel .report-stat strong{font:600 clamp(54px,8vw,88px)/.88 var(--mono);letter-spacing:-.1em;color:var(--ink);white-space:nowrap}
+#panel .report-stat span{display:grid;gap:5px;padding-bottom:5px;font-size:12px;color:var(--mute);line-height:1.5}
+#panel .report-stat b{font-size:14px;color:var(--ink)}
+#panel>.hero{border-top:0;border-radius:0 0 4px 22px;padding-top:10px}
+@media(max-width:700px){#panel .report-stat{padding:20px 16px 14px;gap:14px}#panel .report-stat strong{font-size:58px}#panel .report-stat span{font-size:10px}#panel .report-stat b{font-size:12px}}
 </style>
 </head>
 <body>
@@ -843,6 +851,7 @@ function pSun(t){
   const LBL={direct:'내 창 직사광선',weak:'해가 앞·뒤 (약함)',shade:'반대쪽 · 그늘',tunnel:'터널',night:'해가 없음'};
   const SIDE={left:'왼쪽',right:'오른쪽',front:'정면',back:'뒤쪽',night:'밤',tunnel:'터널 위'};
   return `<div class="sechead" style="margin-bottom:6px"><span class="kicker ilab" style="margin:0">${IC.sun}햇빛 요약</span><span style="display:flex;gap:6px;align-items:center">${badge('est')}<span class="tag">맑은 날 기준</span><span class="tip" id="sunTip"><button type="button" aria-label="계산 방법 설명" aria-describedby="sunTipT">i</button><span role="tooltip" id="sunTipT">날짜·시각별 태양 위치와 실제 선로 방향(OpenStreetMap)으로 계산했어요. 터널 안은 햇빛 없음으로 쳤고, 구름과 산·건물 그늘은 반영하지 않아요.</span></span></span></div>
+  <div class="report-stat"><strong>${dur(mine)}</strong><span><b>예상 햇빛 노출</b>내 좌석 방향 기준 · 맑은 날 예상</span></div>
   <div class="hero"><p style="margin-top:0">${meaning}</p><p style="color:var(--mute);margin-top:2px">${cmp}${tunM>=3?` 해 있는 동안 터널이 약 ${tunM}분이에요.`:''}</p></div>
   ${mine-theirs>=15?`<div class="callout"><b>자리를 바꿀 수 있다면</b> 반대편 ${letters(t,other)}석이 덜 눈부셔요.</div>`:direct.length?'<div class="callout"><b>팁</b> 해가 드는 구간 전에 블라인드를 내려두면 편해요.</div>':''}
   <details class="more"><summary><span class="ilab">${IC.list}구간별로 자세히 보기</span></summary><div class="in">
